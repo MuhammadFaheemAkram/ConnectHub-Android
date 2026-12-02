@@ -67,18 +67,25 @@ class ChatDetailViewModel @Inject constructor(
         refresh(conversationId)
     }
 
-    /** The screen is on display (ON_START) / not any more (ON_STOP). */
-    fun onVisible() {
-        val id = conversationId ?: return
+    /**
+     * The screen is on display (ON_START) / not any more (ON_STOP).
+     *
+     * The id comes WITH the call: Compose runs LifecycleStartEffect before
+     * the LaunchedEffect that calls load(), so onVisible() used to find no
+     * conversation yet and return early. The chat was then never "open":
+     * read was never reported (no "Seen" on the other phone) and banners
+     * kept coming for it. Found in the Android <-> iOS live check.
+     */
+    fun onVisible(conversationId: String) {
+        load(conversationId) // idempotent: whichever effect runs first loads
         isVisible = true
-        foregroundState.chatOpened(id)
+        foregroundState.chatOpened(conversationId)
         markRead()
     }
 
-    fun onHidden() {
-        val id = conversationId ?: return
+    fun onHidden(conversationId: String) {
         isVisible = false
-        foregroundState.chatClosed(id)
+        foregroundState.chatClosed(conversationId)
         stopTyping()
     }
 

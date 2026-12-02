@@ -57,8 +57,8 @@ fun ChatDetailRoute(
     // Step 8B: "this chat is on screen" only while it really is (not behind
     // another screen, not with the app in the background).
     LifecycleStartEffect(conversationId) {
-        viewModel.onVisible()
-        onStopOrDispose { viewModel.onHidden() }
+        viewModel.onVisible(conversationId)
+        onStopOrDispose { viewModel.onHidden(conversationId) }
     }
 
     ChatDetailScreen(

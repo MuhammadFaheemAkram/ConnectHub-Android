@@ -59,15 +59,33 @@ CHAT    foreground + logged in -> socket connected  |  background -> disconnecte
 
 | Check | Result |
 | --- | --- |
-| Unit tests | **109 pass**: upload pipeline (order of multipart parts, no token to storage, FAILED reason), chat (ack replaces local copy, REST fallback without socket-only fields, offline outbox resent with the same id, refusal → retry, delivered/read, banners, muted, my other device, catch-up by `afterSeq`, receipts, typing fade, unknown chat fetched first), settings (one field per PATCH, rollback), view models |
+| Unit tests | **110 pass**: upload pipeline (order of multipart parts, no token to storage, FAILED reason), chat (ack replaces local copy, REST fallback without socket-only fields, offline outbox resent with the same id, refusal → retry, delivered/read, banners, muted, my other device, catch-up by `afterSeq`, receipts, typing fade, unknown chat fetched first), settings (one field per PATCH, rollback), view models |
 | Instrumented (Pixel 10 Pro emulator) | **25 pass**: Room v6 chat DAO (exactly once, outbox order, preview only forward, no cascade on upsert), notifications DAO, **migrations 4 → 5, 5 → 6, 4 → 6** against the exported schemas, Compose screens |
 | App start | Firebase initializes (`FirebaseApp initialization successful`), login screen, no crash |
-| Live flows | **Your turn**: the app is on the emulator; maya's chat bot is online |
+| Live flows | Chat with Maya's bot, banners, notifications, photos, settings (your check); with iOS: see below |
 
 Found and fixed while building:
 - `5.json` had been overwritten when the notification entity changed before the version was raised to 6. It was restored from the 8A commit; MigrationTest caught it.
 - The device's locale was sent as `toLanguageTag()`. With Android 14+ regional preferences that's `en-US-u-fw-mon-mu-celsius`; the server's pattern refuses the `-u-` part, so the whole push registration failed (422, no token stored). Found by the iOS live check (a region override gave `en-US-u-rg-pkzzzz` there). Both apps now send language and region only (`en-US`); `LocaleTagTest`.
 - The server refuses unknown fields, and `null` optional fields (`conversationId` in a REST body, `userId` in typing) would have been sent. They're now left out (`@EncodeDefault(NEVER)`).
+
+## Cross-Platform Check (Android ↔ iOS, live)
+
+`demo` on the iPhone simulator, `omar` on the Android emulator, both on the same local API.
+
+| Check | Result |
+| --- | --- |
+| Device registration | Omar's Android device stored with a real FCM token, `ANDROID`, `en-US` |
+| iOS → Android, chat open | Delivered over the socket at once; ✓✓ then "Seen" on iOS |
+| Android → iOS, chat open | "Omar Malik is typing…" shown on iOS, then the reply appeared live and was read at once |
+| iOS off the chat | In-app banner on iOS; receipts correct (delivered 3, read 2) |
+| Android off the chat (app open) | In-app heads-up banner; tapping it opened the right conversation |
+| Android in the background | Socket off → the server's fallback sent 1 FCM push (`HTTP 200`, `last_pushed_seq=4`) → Android showed "Demo User: Background push check from iOS" on the `messages` channel, tag `chat:<id>` → tapping it opened that conversation with the message in place |
+
+Found and fixed during this check (Android):
+- **Read receipts were never sent and the chat was never "open"** (so banners showed even while looking at the chat). Compose runs `LifecycleStartEffect` BEFORE `LaunchedEffect`, so `onVisible()` ran while the conversation id was still empty and did nothing. `onVisible(conversationId)` / `onHidden(conversationId)` now receive the id and load it themselves (idempotent). New test: "visible BEFORE load (the real Compose order) still opens the chat and marks it read". 110 unit tests.
+
+Emulator note: the first background push was accepted by FCM but sat undelivered until the emulator's network was toggled (`adb shell svc wifi disable/enable`): the emulator's Google Play connection had gone stale after hours of uptime. That is an emulator issue, not an app one; on a real phone Google Play keeps that connection alive.
 
 ## How to Try It
 
@@ -83,4 +101,4 @@ Emulator setup: `adb reverse tcp:9000 tcp:9000` (images and uploads at `localhos
 
 ## Next
 
-iOS 8A / 8B (same API; iOS push code complete but untestable without a paid APNs key), then the final check: Android and iOS chatting with each other live.
+Done: iOS 8A / 8B and the cross-platform check. Left on iOS only: the Firebase package and a push test (needs a paid APNs key).

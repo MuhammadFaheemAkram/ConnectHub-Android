@@ -51,13 +51,27 @@ class ChatDetailViewModelTest {
         viewModel.load("conversation-1")
         advanceUntilIdle()
 
-        viewModel.onVisible()
+        viewModel.onVisible("conversation-1")
         advanceUntilIdle()
         assertEquals("conversation-1", foreground.openConversationId.value)
         assertEquals("conversation-1", repository.markedRead)
 
-        viewModel.onHidden()
+        viewModel.onHidden("conversation-1")
         assertNull(foreground.openConversationId.value)
+    }
+
+    @Test
+    fun `visible BEFORE load (the real Compose order) still opens the chat and marks it read`() = runTest {
+        val repository = FakeChatRepository()
+        val viewModel = viewModel(repository)
+
+        viewModel.onVisible("conversation-1") // LifecycleStartEffect runs first
+        viewModel.load("conversation-1")      // then the LaunchedEffect
+        advanceUntilIdle()
+
+        assertEquals("conversation-1", foreground.openConversationId.value)
+        assertEquals("conversation-1", repository.markedRead)
+        assertEquals("conversation-1", repository.refreshedMessagesFor)
     }
 
     @Test
