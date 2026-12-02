@@ -1,56 +1,67 @@
 package co.bitfuse.connecthub.data.repository
 
 import co.bitfuse.connecthub.core.common.dispatcher.DispatcherProvider
+import co.bitfuse.connecthub.core.network.ConnectHubApi
+import co.bitfuse.connecthub.core.network.apiCall
 import co.bitfuse.connecthub.data.feed.PostDao
 import co.bitfuse.connecthub.data.mapper.toDomain
+import co.bitfuse.connecthub.data.mapper.toEntity
 import co.bitfuse.connecthub.data.search.RecentSearchDao
 import co.bitfuse.connecthub.data.search.RecentSearchEntity
 import co.bitfuse.connecthub.domain.model.SearchResults
-import co.bitfuse.connecthub.domain.model.User
 import co.bitfuse.connecthub.domain.repository.SearchRepository
-import javax.inject.Inject
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import javax.inject.Inject
 
+/**
+ * Search on the SERVER (step 8A): people with typo tolerance ("nadya" finds
+ * Nadia, pg_trgm) and posts by full-text search. The fake era searched only
+ * the posts already cached on the phone, and a fixed list of four people.
+ * Recent searches stay on the phone (they're nobody else's business).
+ */
 class SearchRepositoryImpl @Inject constructor(
+    private val api: ConnectHubApi,
     private val postDao: PostDao,
     private val recentSearchDao: RecentSearchDao,
+    private val json: Json,
     private val dispatchers: DispatcherProvider,
 ) : SearchRepository {
-    override fun search(query: String): Flow<SearchResults> {
-        val trimmedQuery = query.trim()
-        return postDao.searchPosts(trimmedQuery).map { posts ->
-            if (trimmedQuery.isBlank()) {
-                SearchResults()
-            } else {
-                SearchResults(
-                    users = sampleUsers.filter { user ->
-                        user.name.contains(trimmedQuery, ignoreCase = true) ||
-                            user.bio.contains(trimmedQuery, ignoreCase = true)
-                    },
-                    posts = posts.map { it.toDomain() },
-                )
-            }
-        }
-    }
 
-    override fun observeRecentSearches(): Flow<List<String>> {
-        return recentSearchDao.observeRecentSearches().map { searches ->
-            searches.map { it.query }
+    override fun search(query: String): Flow<SearchResults> = flow {
+        val trimmed = query.trim()
+        if (trimmed.isBlank()) {
+            emit(SearchResults())
+            return@flow
         }
-    }
+        val results = coroutineScope {
+            // Both requests at once: the screen waits for the slower one, not the sum.
+            val people = async { apiCall(json) { api.searchPeople(trimmed) } }
+            val posts = async { apiCall(json) { api.searchPosts(trimmed) } }
+            val postEntities = posts.await().items.map { it.toEntity() }
+            postDao.upsertPosts(postEntities) // tapping a result opens it from the cache
+            SearchResults(
+                users = people.await().map { it.toDomain() },
+                posts = postEntities.map { it.toDomain() },
+            )
+        }
+        emit(results)
+    }.flowOn(dispatchers.io)
+
+    override fun observeRecentSearches(): Flow<List<String>> =
+        recentSearchDao.observeRecentSearches().map { searches -> searches.map { it.query } }
 
     override suspend fun saveRecentSearch(query: String) {
         val trimmedQuery = query.trim()
         if (trimmedQuery.isBlank()) return
         withContext(dispatchers.io) {
-            recentSearchDao.upsertRecentSearch(
-                RecentSearchEntity(
-                    query = trimmedQuery,
-                    searchedAt = System.currentTimeMillis(),
-                ),
-            )
+            recentSearchDao.upsertRecentSearch(RecentSearchEntity(query = trimmedQuery, searchedAt = System.currentTimeMillis()))
         }
     }
 
@@ -58,42 +69,5 @@ class SearchRepositoryImpl @Inject constructor(
         withContext(dispatchers.io) {
             recentSearchDao.clearRecentSearches()
         }
-    }
-
-    private companion object {
-        val sampleUsers = listOf(
-            User(
-                id = "user-maya",
-                name = "Maya Chen",
-                avatarUrl = "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
-                bio = "Android Engineer",
-                followersCount = 8200,
-                followingCount = 312,
-            ),
-            User(
-                id = "user-omar",
-                name = "Omar Malik",
-                avatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e",
-                bio = "Product Designer",
-                followersCount = 5100,
-                followingCount = 440,
-            ),
-            User(
-                id = "user-nadia",
-                name = "Nadia Khan",
-                avatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb",
-                bio = "Engineering Manager",
-                followersCount = 12700,
-                followingCount = 540,
-            ),
-            User(
-                id = "user-alex",
-                name = "Alex Morgan",
-                avatarUrl = "https://images.unsplash.com/photo-1517841905240-472988babdf9",
-                bio = "Mobile Lead",
-                followersCount = 1240,
-                followingCount = 318,
-            ),
-        )
     }
 }

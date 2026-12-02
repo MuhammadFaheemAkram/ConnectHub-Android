@@ -25,19 +25,24 @@ class ProfileViewModel @Inject constructor(
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
 
     init {
+        refresh()
+        observeProfile()
+        observePosts()
+    }
+
+    /** Step 8A: my profile and posts from the server (GET /me, GET /users/{me}/posts). */
+    fun refresh() {
         viewModelScope.launch {
             runCatching { ensureProfileUseCase() }
                 .onFailure { throwable ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = throwable.message ?: "Unable to prepare profile",
+                            errorMessage = throwable.message ?: "Unable to load profile",
                         )
                     }
                 }
         }
-        observeProfile()
-        observePosts()
     }
 
     private fun observeProfile() {

@@ -1,9 +1,5 @@
 package co.bitfuse.connecthub.di
 
-import co.bitfuse.connecthub.data.comment.CommentApiService
-import co.bitfuse.connecthub.data.comment.FakeCommentApiService
-import co.bitfuse.connecthub.data.feed.FakeFeedApiService
-import co.bitfuse.connecthub.data.feed.FeedApiService
 import co.bitfuse.connecthub.data.repository.CommentRepositoryImpl
 import co.bitfuse.connecthub.data.repository.FeedRepositoryImpl
 import co.bitfuse.connecthub.data.repository.PostRepositoryImpl
@@ -16,17 +12,10 @@ import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
+/** Step 8A: the repositories now call ConnectHubApi (NetworkModule); the fake services are gone. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class FeedModule {
-    @Binds
-    @Singleton
-    abstract fun bindFeedApiService(implementation: FakeFeedApiService): FeedApiService
-
-    @Binds
-    @Singleton
-    abstract fun bindCommentApiService(implementation: FakeCommentApiService): CommentApiService
-
     @Binds
     @Singleton
     abstract fun bindFeedRepository(implementation: FeedRepositoryImpl): FeedRepository

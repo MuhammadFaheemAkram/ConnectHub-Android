@@ -87,8 +87,10 @@ class Phase4ComposeTest {
 
     private fun samplePost(): PostUiModel = PostUiModel(
         id = "post-1",
+        authorId = "user-maya",
         authorName = "Maya Chen",
         authorHeadline = "Android Engineer",
+        authorAvatarUrl = null,
         timeAgo = "1m ago",
         content = "Detailed post body",
         imageUrl = null,

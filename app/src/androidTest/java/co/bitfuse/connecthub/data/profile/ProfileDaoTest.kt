@@ -44,9 +44,14 @@ class ProfileDaoTest {
     private fun testProfile(name: String): ProfileEntity = ProfileEntity(
         id = "user-alex",
         name = name,
+        handle = "alex",
         avatarUrl = "https://example.com/avatar.png",
         bio = "Mobile Lead",
         followersCount = 1240,
         followingCount = 318,
+        postsCount = 3,
+        isMe = true,
+        isFollowing = false,
+        followsYou = false,
     )
 }

@@ -8,8 +8,10 @@ fun Comment.toUiModel(
 ): CommentUiModel = CommentUiModel(
     id = id,
     authorName = author.name,
-    authorHeadline = author.bio.ifBlank { "ConnectHub member" },
+    // Step 8A: the @handle (comments carry no bio).
+    authorHeadline = if (author.handle.isNotBlank()) "@${author.handle}" else author.bio.ifBlank { "ConnectHub member" },
     text = text,
     timeAgo = TimeAgoFormatter.format(nowMillis = nowMillis, createdAtMillis = createdAt),
-    isOwnComment = isOwnComment,
+    // The delete button shows when the SERVER allows it: my comment, or any comment on my post.
+    isOwnComment = canDelete,
 )

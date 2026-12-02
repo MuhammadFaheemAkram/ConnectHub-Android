@@ -50,6 +50,12 @@ sealed class MainRoute(
     }
     data object EditProfile : MainRoute("edit_profile", "Edit profile")
 
+    /** Step 8A: someone's profile (from a post's author, or a search result). */
+    data object UserProfile : MainRoute("user/{userId}", "Profile") {
+        const val userIdArg = "userId"
+        fun createRoute(userId: String): String = "user/$userId"
+    }
+
     companion object {
         val bottomBarRoutes: List<MainRoute>
             get() = listOf(Feed, Search, Bookmarks, Notifications, Profile)
@@ -72,6 +78,7 @@ sealed class MainRoute(
                 PostDetail,
                 Comments,
                 EditProfile,
+                UserProfile,
             )
     }
 }

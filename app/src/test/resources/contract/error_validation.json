@@ -1,0 +1,12 @@
+{
+  "detail": "Some fields are invalid.",
+  "code": "VALIDATION_ERROR",
+  "errors": [
+    {
+      "field": "content",
+      "location": "body",
+      "message": "String should have at least 1 character"
+    }
+  ],
+  "requestId": "cd16e2d710b540c388853bae85fe0e6c"
+}

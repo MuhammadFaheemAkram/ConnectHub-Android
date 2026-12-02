@@ -54,7 +54,6 @@ class FakeAuthRepository(
                 followingCount = 2,
             )
             return AuthSession(
-                token = "token-${email.hashCode()}",
                 userId = user.id,
                 user = user,
             )

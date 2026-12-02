@@ -1,0 +1,21 @@
+{
+  "id": "379152b5-2960-4589-bbb8-31eb7f00f586",
+  "author": {
+    "id": "bb361f52-233d-4742-b99d-2653802a0c88",
+    "name": "Maya Chen",
+    "handle": "maya_chen",
+    "avatarUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330"
+  },
+  "content": "Shipping small, well-tested slices keeps product work calm. Today I am sketching the offline feed cache before the API surface gets locked. #android",
+  "imageUrl": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3",
+  "thumbnailUrl": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3",
+  "imageWidth": null,
+  "imageHeight": null,
+  "createdAt": "2026-12-01T16:25:36.850Z",
+  "likeCount": 4,
+  "commentCount": 1,
+  "isLiked": true,
+  "isBookmarked": false,
+  "isMine": false,
+  "mentions": []
+}

@@ -1,6 +1,9 @@
 package co.bitfuse.connecthub.feature.feed
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material3.PrimaryTabRow
+import androidx.compose.material3.Tab
+import co.bitfuse.connecthub.domain.model.FeedScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +38,7 @@ fun FeedRoute(
     onOpenCreatePost: () -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenComments: (String) -> Unit,
+    onOpenUser: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: FeedViewModel = hiltViewModel(),
 ) {
@@ -49,6 +53,8 @@ fun FeedRoute(
         onOpenCreatePost = onOpenCreatePost,
         onOpenPost = onOpenPost,
         onOpenComments = onOpenComments,
+        onOpenUser = onOpenUser,
+        onSelectScope = viewModel::selectScope,
         modifier = modifier,
     )
 }
@@ -65,11 +71,24 @@ fun FeedScreen(
     onOpenPost: (String) -> Unit,
     onOpenComments: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (String) -> Unit = {},
+    onSelectScope: (FeedScope) -> Unit = {},
 ) {
+    Column(modifier = modifier.fillMaxSize()) {
+        // Step 8A: the two server feeds.
+        PrimaryTabRow(selectedTabIndex = uiState.scope.ordinal) {
+            FeedScope.entries.forEach { scope ->
+                Tab(
+                    selected = uiState.scope == scope,
+                    onClick = { onSelectScope(scope) },
+                    text = { Text(text = scope.label) },
+                )
+            }
+        }
     PullToRefreshBox(
         isRefreshing = uiState.isRefreshing,
         onRefresh = onRefresh,
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
     ) {
         when {
             uiState.isLoading -> {
@@ -91,7 +110,11 @@ fun FeedScreen(
             uiState.posts.isEmpty() -> {
                 ConnectHubEmptyState(
                     title = "No posts yet",
-                    message = "Create the first post in your network.",
+                    message = if (uiState.scope == FeedScope.Following) {
+                        "Follow people to see their posts here."
+                    } else {
+                        "Create the first post in your network."
+                    },
                     icon = Icons.Outlined.DynamicFeed,
                     action = {
                         ConnectHubOutlinedButton(
@@ -112,9 +135,11 @@ fun FeedScreen(
                     onOpenCreatePost = onOpenCreatePost,
                     onOpenPost = onOpenPost,
                     onOpenComments = onOpenComments,
+                    onOpenUser = onOpenUser,
                 )
             }
         }
+    }
     }
 }
 
@@ -127,6 +152,7 @@ private fun FeedContent(
     onOpenCreatePost: () -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenComments: (String) -> Unit,
+    onOpenUser: (String) -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier
@@ -137,10 +163,6 @@ private fun FeedContent(
     ) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = "Today",
-                    style = MaterialTheme.typography.headlineSmall,
-                )
                 FilterChip(
                     selected = true,
                     onClick = onOpenCreatePost,
@@ -169,6 +191,7 @@ private fun FeedContent(
                 timeAgo = post.timeAgo,
                 content = post.content,
                 imageUrl = post.imageUrl,
+                authorAvatarUrl = post.authorAvatarUrl,
                 likeCount = post.likeCount,
                 commentCount = post.commentCount,
                 isLiked = post.isLiked,
@@ -177,6 +200,7 @@ private fun FeedContent(
                 onLikeClick = { onLikePost(post.id) },
                 onBookmarkClick = { onBookmarkPost(post.id) },
                 onCommentsClick = { onOpenComments(post.id) },
+                onAuthorClick = { onOpenUser(post.authorId) },
                 modifier = Modifier.fillMaxWidth(),
             )
         }

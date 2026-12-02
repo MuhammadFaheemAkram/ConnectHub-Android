@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.core.navigation
 
+import co.bitfuse.connecthub.feature.userprofile.UserProfileRoute
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -28,11 +29,13 @@ fun NavGraphBuilder.mainGraph(
             onOpenCreatePost = { navController.navigate(MainRoute.CreatePost.route) },
             onOpenPost = { postId -> navController.navigate(MainRoute.PostDetail.createRoute(postId)) },
             onOpenComments = { postId -> navController.navigate(MainRoute.Comments.createRoute(postId)) },
+            onOpenUser = { userId -> navController.navigate(MainRoute.UserProfile.createRoute(userId)) },
         )
     }
     composable(MainRoute.Search.route) {
         SearchRoute(
             onOpenPost = { postId -> navController.navigate(MainRoute.PostDetail.createRoute(postId)) },
+            onOpenUser = { userId -> navController.navigate(MainRoute.UserProfile.createRoute(userId)) },
         )
     }
     composable(MainRoute.Bookmarks.route) {
@@ -86,6 +89,7 @@ fun NavGraphBuilder.mainGraph(
         PostDetailScreen(
             postId = postId,
             onOpenComments = { navController.navigate(MainRoute.Comments.createRoute(postId)) },
+            onOpenUser = { userId -> navController.navigate(MainRoute.UserProfile.createRoute(userId)) },
         )
     }
     composable(
@@ -94,6 +98,16 @@ fun NavGraphBuilder.mainGraph(
     ) { backStackEntry ->
         CommentsScreen(
             postId = backStackEntry.arguments?.getString(MainRoute.Comments.postIdArg).orEmpty(),
+        )
+    }
+    composable(
+        route = MainRoute.UserProfile.route,
+        arguments = listOf(navArgument(MainRoute.UserProfile.userIdArg) { type = NavType.StringType }),
+    ) {
+        UserProfileRoute(
+            onOpenPost = { postId -> navController.navigate(MainRoute.PostDetail.createRoute(postId)) },
+            onOpenComments = { postId -> navController.navigate(MainRoute.Comments.createRoute(postId)) },
+            onEditProfile = { navController.navigate(MainRoute.EditProfile.route) },
         )
     }
     composable(MainRoute.EditProfile.route) {

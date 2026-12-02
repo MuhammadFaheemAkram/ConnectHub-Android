@@ -10,4 +10,6 @@ data class Post(
     val commentCount: Int,
     val isLiked: Boolean,
     val isBookmarked: Boolean,
+    /** Step 8A: my own post (the server says so; the app never compares ids). */
+    val isMine: Boolean = false,
 )

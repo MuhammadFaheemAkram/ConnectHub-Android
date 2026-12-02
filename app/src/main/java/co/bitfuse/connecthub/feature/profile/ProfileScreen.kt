@@ -45,6 +45,7 @@ fun ProfileRoute(
         onEditProfile = onEditProfile,
         onOpenPost = onOpenPost,
         onLogout = onLogout,
+        onRetry = viewModel::refresh,
         modifier = modifier,
     )
 }
@@ -56,6 +57,7 @@ fun ProfileScreen(
     onOpenPost: (String) -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onRetry: () -> Unit = {},
 ) {
     when {
         uiState.isLoading -> ConnectHubLoadingState(
@@ -66,7 +68,7 @@ fun ProfileScreen(
         uiState.user == null -> ConnectHubErrorState(
             title = "Profile unavailable",
             message = uiState.errorMessage ?: "Your profile could not be loaded.",
-            onRetry = {},
+            onRetry = onRetry,
             modifier = modifier.fillMaxSize(),
         )
 
@@ -144,6 +146,7 @@ private fun ProfileContent(
                     timeAgo = post.timeAgo,
                     content = post.content,
                     imageUrl = post.imageUrl,
+                    authorAvatarUrl = post.authorAvatarUrl,
                     likeCount = post.likeCount,
                     commentCount = post.commentCount,
                     isLiked = post.isLiked,
@@ -167,21 +170,27 @@ private fun ProfileHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ConnectHubAvatar(name = user.name, size = 84.dp)
+        ConnectHubAvatar(name = user.name, size = 84.dp, imageUrl = user.avatarUrl.ifBlank { null })
         Text(
             text = user.name,
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.SemiBold,
         )
-        Text(
-            text = user.bio,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-            ProfileStat(label = "Followers", value = user.followersCount.compactCount())
-            ProfileStat(label = "Following", value = user.followingCount.compactCount())
+        if (user.handle.isNotBlank()) {
+            Text(
+                text = "@${user.handle}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+            )
         }
+        if (user.bio.isNotBlank()) {
+            Text(
+                text = user.bio,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        ProfileStats(user = user)
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ConnectHubOutlinedButton(
                 text = "Edit profile",
@@ -192,6 +201,16 @@ private fun ProfileHeader(
                 onClick = onLogout,
             )
         }
+    }
+}
+
+/** Posts · Followers · Following (step 8A: the server's stored counters). Shared with UserProfileScreen. */
+@Composable
+internal fun ProfileStats(user: User) {
+    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        ProfileStat(label = "Posts", value = user.postsCount.compactCount())
+        ProfileStat(label = "Followers", value = user.followersCount.compactCount())
+        ProfileStat(label = "Following", value = user.followingCount.compactCount())
     }
 }
 

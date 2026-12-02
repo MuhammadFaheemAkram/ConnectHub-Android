@@ -1,8 +1,10 @@
 package co.bitfuse.connecthub.feature.feed
 
 import co.bitfuse.connecthub.core.testing.MainDispatcherRule
+import co.bitfuse.connecthub.domain.model.FeedScope
 import co.bitfuse.connecthub.domain.usecase.BookmarkPostUseCase
 import co.bitfuse.connecthub.domain.usecase.LikePostUseCase
+import co.bitfuse.connecthub.domain.usecase.LoadMoreFeedUseCase
 import co.bitfuse.connecthub.domain.usecase.ObserveFeedUseCase
 import co.bitfuse.connecthub.domain.usecase.RefreshFeedUseCase
 import co.bitfuse.connecthub.feed.FakeFeedRepository
@@ -21,7 +23,7 @@ class FeedViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     @Test
-    fun `initial load refreshes feed successfully`() = runTest {
+    fun `initial load refreshes the For you feed`() = runTest {
         val repository = FakeFeedRepository()
         val viewModel = viewModel(repository)
 
@@ -29,15 +31,45 @@ class FeedViewModelTest {
 
         val state = viewModel.uiState.value
         assertFalse(state.isLoading)
-        assertEquals(listOf("post-1"), state.posts.map { it.id })
+        assertEquals(FeedScope.Everyone, state.scope)
+        assertEquals(listOf("everyone-1"), state.posts.map { it.id })
         assertTrue(state.canLoadMore)
+        assertEquals(listOf(FeedScope.Everyone), repository.refreshedScopes)
+    }
+
+    @Test
+    fun `switching to Following shows and refreshes that feed`() = runTest {
+        val repository = FakeFeedRepository()
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.selectScope(FeedScope.Following)
+        advanceUntilIdle()
+
+        assertEquals(FeedScope.Following, viewModel.uiState.value.scope)
+        assertEquals(listOf("following-1"), viewModel.uiState.value.posts.map { it.id })
+        assertEquals(listOf(FeedScope.Everyone, FeedScope.Following), repository.refreshedScopes)
+    }
+
+    @Test
+    fun `load more appends the next page`() = runTest {
+        val repository = FakeFeedRepository()
+        val viewModel = viewModel(repository)
+        advanceUntilIdle()
+
+        viewModel.loadNextPage()
+        advanceUntilIdle()
+
+        assertEquals(listOf("everyone-1", "everyone-2"), viewModel.uiState.value.posts.map { it.id })
+        assertFalse(viewModel.uiState.value.canLoadMore)
+        viewModel.loadNextPage() // no more pages: no call
+        advanceUntilIdle()
+        assertEquals(1, repository.loadMoreCalls)
     }
 
     @Test
     fun `initial refresh failure exposes error state`() = runTest {
-        val repository = FakeFeedRepository().apply {
-            shouldThrowOnRefresh = true
-        }
+        val repository = FakeFeedRepository().apply { shouldThrowOnRefresh = true }
         val viewModel = viewModel(repository)
 
         advanceUntilIdle()
@@ -54,10 +86,10 @@ class FeedViewModelTest {
         val viewModel = viewModel(repository)
         advanceUntilIdle()
 
-        viewModel.likePost("post-1")
+        viewModel.likePost("everyone-1")
         advanceUntilIdle()
 
-        assertEquals("post-1", repository.likedPostId)
+        assertEquals("everyone-1", repository.likedPostId)
         assertTrue(viewModel.uiState.value.posts.first().isLiked)
     }
 
@@ -67,17 +99,25 @@ class FeedViewModelTest {
         val viewModel = viewModel(repository)
         advanceUntilIdle()
 
-        viewModel.bookmarkPost("post-1")
+        viewModel.bookmarkPost("everyone-1")
         advanceUntilIdle()
 
-        assertEquals("post-1", repository.bookmarkedPostId)
+        assertEquals("everyone-1", repository.bookmarkedPostId)
         assertTrue(viewModel.uiState.value.posts.first().isBookmarked)
+    }
+
+    @Test
+    fun `the author headline is the handle`() = runTest {
+        val viewModel = viewModel(FakeFeedRepository())
+        advanceUntilIdle()
+        assertEquals("@maya_chen", viewModel.uiState.value.posts.first().authorHeadline)
     }
 
     private fun viewModel(repository: FakeFeedRepository): FeedViewModel {
         return FeedViewModel(
             observeFeedUseCase = ObserveFeedUseCase(repository),
             refreshFeedUseCase = RefreshFeedUseCase(repository),
+            loadMoreFeedUseCase = LoadMoreFeedUseCase(repository),
             likePostUseCase = LikePostUseCase(repository),
             bookmarkPostUseCase = BookmarkPostUseCase(repository),
         )

@@ -34,6 +34,7 @@ fun PostDetailScreen(
     postId: String,
     onOpenComments: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (String) -> Unit = {},
     viewModel: PostDetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -50,6 +51,7 @@ fun PostDetailScreen(
         onCommentDraftChange = viewModel::onCommentDraftChange,
         onAddComment = viewModel::addComment,
         onOpenComments = onOpenComments,
+        onOpenUser = onOpenUser,
         modifier = modifier,
     )
 }
@@ -64,6 +66,7 @@ fun PostDetailContent(
     onAddComment: () -> Unit,
     onOpenComments: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (String) -> Unit = {},
 ) {
     when {
         uiState.isLoading -> ConnectHubLoadingState(
@@ -90,6 +93,7 @@ fun PostDetailContent(
                     timeAgo = uiState.post.timeAgo,
                     content = uiState.post.content,
                     imageUrl = uiState.post.imageUrl,
+                    authorAvatarUrl = uiState.post.authorAvatarUrl,
                     likeCount = uiState.post.likeCount,
                     commentCount = uiState.post.commentCount,
                     isLiked = uiState.post.isLiked,
@@ -97,6 +101,7 @@ fun PostDetailContent(
                     onLikeClick = onLikeClick,
                     onBookmarkClick = onBookmarkClick,
                     onCommentsClick = onOpenComments,
+                    onAuthorClick = { onOpenUser(uiState.post.authorId) },
                 )
             }
 

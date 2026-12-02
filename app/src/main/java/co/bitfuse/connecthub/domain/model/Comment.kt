@@ -7,4 +7,6 @@ data class Comment(
     val text: String,
     val createdAt: Long,
     val isOwnComment: Boolean,
+    /** Step 8A: my comment, OR any comment on my post (the server decides). */
+    val canDelete: Boolean = isOwnComment,
 )

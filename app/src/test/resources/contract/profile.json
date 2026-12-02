@@ -1,0 +1,17 @@
+{
+  "id": "bb361f52-233d-4742-b99d-2653802a0c88",
+  "name": "Maya Chen",
+  "handle": "maya_chen",
+  "bio": "Android Engineer",
+  "avatarUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330",
+  "followersCount": 4,
+  "followingCount": 5,
+  "postsCount": 2,
+  "createdAt": "2026-12-01T15:43:45.658Z",
+  "isMe": false,
+  "isFollowing": true,
+  "followsYou": true,
+  "isBlocked": false,
+  "isMuted": false,
+  "notifyPosts": true
+}

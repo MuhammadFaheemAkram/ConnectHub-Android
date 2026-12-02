@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.feature.search
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -32,6 +33,7 @@ import co.bitfuse.connecthub.core.designsystem.component.ConnectHubTextField
 @Composable
 fun SearchRoute(
     onOpenPost: (String) -> Unit,
+    onOpenUser: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
@@ -43,6 +45,7 @@ fun SearchRoute(
         onSelectRecentSearch = viewModel::selectRecentSearch,
         onClearRecentSearches = viewModel::clearRecentSearches,
         onOpenPost = onOpenPost,
+        onOpenUser = onOpenUser,
         modifier = modifier,
     )
 }
@@ -55,6 +58,7 @@ fun SearchScreen(
     onClearRecentSearches: () -> Unit,
     onOpenPost: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (String) -> Unit = {},
 ) {
     LazyColumn(
         modifier = modifier
@@ -143,10 +147,19 @@ fun SearchScreen(
                         items = uiState.users,
                         key = { it.id },
                     ) { user ->
+                        // Step 8A: people come from the server; tapping one opens their profile.
                         ListItem(
                             headlineContent = { Text(text = user.name) },
-                            supportingContent = { Text(text = user.bio) },
-                            leadingContent = { ConnectHubAvatar(name = user.name) },
+                            supportingContent = {
+                                Text(text = if (user.bio.isBlank()) "@${user.handle}" else "@${user.handle} · ${user.bio}")
+                            },
+                            leadingContent = { ConnectHubAvatar(name = user.name, imageUrl = user.avatarUrl.ifBlank { null }) },
+                            trailingContent = if (user.isFollowing) {
+                                { Text(text = "Following", style = MaterialTheme.typography.labelMedium) }
+                            } else {
+                                null
+                            },
+                            modifier = Modifier.clickable { onOpenUser(user.id) },
                         )
                     }
                 }
@@ -168,11 +181,13 @@ fun SearchScreen(
                             timeAgo = post.timeAgo,
                             content = post.content,
                             imageUrl = post.imageUrl,
+                            authorAvatarUrl = post.authorAvatarUrl,
                             likeCount = post.likeCount,
                             commentCount = post.commentCount,
                             isLiked = post.isLiked,
                             isBookmarked = post.isBookmarked,
                             onClick = { onOpenPost(post.id) },
+                            onAuthorClick = { onOpenUser(post.authorId) },
                         )
                     }
                 }

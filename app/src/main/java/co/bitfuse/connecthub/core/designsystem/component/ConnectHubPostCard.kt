@@ -41,6 +41,7 @@ fun ConnectHubPostCard(
     content: String,
     modifier: Modifier = Modifier,
     imageUrl: String? = null,
+    authorAvatarUrl: String? = null,
     likeCount: Int = 0,
     commentCount: Int = 0,
     isLiked: Boolean = false,
@@ -49,6 +50,7 @@ fun ConnectHubPostCard(
     onLikeClick: () -> Unit = {},
     onBookmarkClick: () -> Unit = {},
     onCommentsClick: () -> Unit = {},
+    onAuthorClick: (() -> Unit)? = null,
 ) {
     Card(
         modifier = modifier
@@ -64,11 +66,14 @@ fun ConnectHubPostCard(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            // Step 8A: the author's row opens their profile (when the screen passes onAuthorClick).
+            val authorRowModifier = if (onAuthorClick != null) Modifier.clickable(onClick = onAuthorClick) else Modifier
             Row(
+                modifier = authorRowModifier,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ConnectHubAvatar(name = authorName)
+                ConnectHubAvatar(name = authorName, imageUrl = authorAvatarUrl)
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = authorName,

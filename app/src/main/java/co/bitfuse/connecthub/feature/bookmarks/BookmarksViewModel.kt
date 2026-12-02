@@ -3,6 +3,7 @@ package co.bitfuse.connecthub.feature.bookmarks
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.connecthub.domain.usecase.ObserveBookmarksUseCase
+import co.bitfuse.connecthub.domain.usecase.RefreshBookmarksUseCase
 import co.bitfuse.connecthub.domain.usecase.RemoveBookmarkUseCase
 import co.bitfuse.connecthub.feature.feed.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -18,6 +19,7 @@ import kotlinx.coroutines.launch
 class BookmarksViewModel @Inject constructor(
     private val observeBookmarksUseCase: ObserveBookmarksUseCase,
     private val removeBookmarkUseCase: RemoveBookmarkUseCase,
+    private val refreshBookmarksUseCase: RefreshBookmarksUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(BookmarksUiState())
     val uiState: StateFlow<BookmarksUiState> = _uiState.asStateFlow()
@@ -38,8 +40,20 @@ class BookmarksViewModel @Inject constructor(
                         it.copy(
                             isLoading = false,
                             posts = posts.map { post -> post.toUiModel() },
-                            errorMessage = null,
                         )
+                    }
+                }
+        }
+        refresh()
+    }
+
+    /** Step 8A: bookmarks are on the server (they follow the account to a new phone). */
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { refreshBookmarksUseCase() }
+                .onFailure { throwable ->
+                    _uiState.update {
+                        it.copy(isLoading = false, errorMessage = throwable.message ?: "Unable to refresh bookmarks")
                     }
                 }
         }

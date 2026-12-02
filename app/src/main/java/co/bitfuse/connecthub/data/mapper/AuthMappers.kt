@@ -1,16 +1,12 @@
 package co.bitfuse.connecthub.data.mapper
 
-import co.bitfuse.connecthub.data.auth.AuthDto
 import co.bitfuse.connecthub.data.auth.UserDto
-import co.bitfuse.connecthub.domain.model.AuthSession
 import co.bitfuse.connecthub.domain.model.User
 
-fun AuthDto.toDomain(): AuthSession = AuthSession(
-    token = token,
-    userId = user.id,
-    user = user.toDomain(),
-)
-
+/**
+ * The fake chat service's users (step 8A keeps chat on fakes; 8B moves it to
+ * the API and Socket.IO, and this mapper goes away with it).
+ */
 fun UserDto.toDomain(): User = User(
     id = id,
     name = name,

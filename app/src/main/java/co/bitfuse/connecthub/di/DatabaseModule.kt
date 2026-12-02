@@ -31,7 +31,7 @@ object DatabaseModule {
             context,
             ConnectHubDatabase::class.java,
             DatabasePlaceholder.databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
     }
 
     @Provides
@@ -168,4 +168,37 @@ object DatabaseModule {
             )
         }
     }
+
+    /**
+     * Step 8A: from fake data to the API's. The cached posts, comments,
+     * bookmarks and profiles of the fake era ("post-001", "user-alex") mean
+     * nothing to the server, and their columns changed (author @handle,
+     * isMine, canDelete; no page number). They're a CACHE: dropped and created
+     * empty, and the next refresh fills them. Recent searches, chats and
+     * notifications (still on fakes until 8B) are kept.
+     * The CREATE statements are Room's own, copied from app/schemas/.../5.json.
+     */
+    val MIGRATION_4_5 = object : Migration(4, 5) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP TABLE IF EXISTS `comments`")
+            db.execSQL("DROP TABLE IF EXISTS `bookmarked_posts`")
+            db.execSQL("DROP TABLE IF EXISTS `posts`")
+            db.execSQL("DROP TABLE IF EXISTS `profiles`")
+            for (statement in SCHEMA_5_CONTENT_TABLES) {
+                db.execSQL(statement)
+            }
+        }
+    }
+
+    private val SCHEMA_5_CONTENT_TABLES = listOf(
+        "CREATE TABLE IF NOT EXISTS `posts` (`id` TEXT NOT NULL, `authorId` TEXT NOT NULL, `authorName` TEXT NOT NULL, `authorHandle` TEXT NOT NULL, `authorAvatarUrl` TEXT, `content` TEXT NOT NULL, `imageUrl` TEXT, `createdAt` INTEGER NOT NULL, `likeCount` INTEGER NOT NULL, `commentCount` INTEGER NOT NULL, `isLiked` INTEGER NOT NULL, `isBookmarked` INTEGER NOT NULL, `isMine` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE INDEX IF NOT EXISTS `index_posts_authorId` ON `posts` (`authorId`)",
+        "CREATE TABLE IF NOT EXISTS `feed_items` (`scope` TEXT NOT NULL, `postId` TEXT NOT NULL, `position` INTEGER NOT NULL, PRIMARY KEY(`scope`, `postId`), FOREIGN KEY(`postId`) REFERENCES `posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_feed_items_postId` ON `feed_items` (`postId`)",
+        "CREATE TABLE IF NOT EXISTS `bookmarked_posts` (`postId` TEXT NOT NULL, `bookmarkedAt` INTEGER NOT NULL, PRIMARY KEY(`postId`), FOREIGN KEY(`postId`) REFERENCES `posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_bookmarked_posts_postId` ON `bookmarked_posts` (`postId`)",
+        "CREATE TABLE IF NOT EXISTS `comments` (`id` TEXT NOT NULL, `postId` TEXT NOT NULL, `authorId` TEXT NOT NULL, `authorName` TEXT NOT NULL, `authorHandle` TEXT NOT NULL, `authorAvatarUrl` TEXT, `text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `isMine` INTEGER NOT NULL, `canDelete` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`postId`) REFERENCES `posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_comments_postId` ON `comments` (`postId`)",
+        "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `handle` TEXT NOT NULL, `avatarUrl` TEXT, `bio` TEXT NOT NULL, `followersCount` INTEGER NOT NULL, `followingCount` INTEGER NOT NULL, `postsCount` INTEGER NOT NULL, `isMe` INTEGER NOT NULL, `isFollowing` INTEGER NOT NULL, `followsYou` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    )
 }

@@ -9,6 +9,7 @@ import co.bitfuse.connecthub.data.comment.CommentDao
 import co.bitfuse.connecthub.data.comment.CommentEntity
 import co.bitfuse.connecthub.data.feed.BookmarkedPostEntity
 import co.bitfuse.connecthub.data.feed.PostDao
+import co.bitfuse.connecthub.data.feed.FeedItemEntity
 import co.bitfuse.connecthub.data.feed.PostEntity
 import co.bitfuse.connecthub.data.notification.NotificationDao
 import co.bitfuse.connecthub.data.notification.NotificationEntity
@@ -20,6 +21,7 @@ import co.bitfuse.connecthub.data.search.RecentSearchEntity
 @Database(
     entities = [
         PostEntity::class,
+        FeedItemEntity::class,
         BookmarkedPostEntity::class,
         CommentEntity::class,
         RecentSearchEntity::class,
@@ -28,8 +30,9 @@ import co.bitfuse.connecthub.data.search.RecentSearchEntity
         MessageEntity::class,
         NotificationEntity::class,
     ],
-    version = 4,
-    exportSchema = false,
+    version = 5,
+    // Step 8A: schemas are exported (app/schemas/) and checked by MigrationTest.
+    exportSchema = true,
 )
 abstract class ConnectHubDatabase : RoomDatabase() {
     abstract fun postDao(): PostDao

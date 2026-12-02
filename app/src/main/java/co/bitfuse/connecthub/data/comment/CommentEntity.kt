@@ -6,6 +6,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import co.bitfuse.connecthub.data.feed.PostEntity
 
+/** A cached comment (Room v5, step 8A): the API's CommentResponse for this viewer. */
 @Entity(
     tableName = "comments",
     foreignKeys = [
@@ -23,11 +24,11 @@ data class CommentEntity(
     val postId: String,
     val authorId: String,
     val authorName: String,
-    val authorAvatarUrl: String,
-    val authorBio: String,
-    val authorFollowersCount: Int,
-    val authorFollowingCount: Int,
+    val authorHandle: String,
+    val authorAvatarUrl: String?,
     val text: String,
     val createdAt: Long,
-    val isOwnComment: Boolean,
+    val isMine: Boolean,
+    /** Mine, or on my post: the server decides, the app only shows the button. */
+    val canDelete: Boolean,
 )

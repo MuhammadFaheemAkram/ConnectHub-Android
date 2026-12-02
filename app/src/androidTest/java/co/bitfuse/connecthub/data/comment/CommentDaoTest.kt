@@ -6,7 +6,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.bitfuse.connecthub.core.database.ConnectHubDatabase
 import co.bitfuse.connecthub.data.feed.PostEntity
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -20,16 +19,17 @@ class CommentDaoTest {
     private lateinit var commentDao: CommentDao
 
     @Before
-    fun setUp() {
+    fun setUp() = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(
-            context,
-            ConnectHubDatabase::class.java,
-        ).allowMainThreadQueries().build()
-        runBlocking {
-            database.postDao().upsertPost(testPostEntity())
-        }
+        database = Room.inMemoryDatabaseBuilder(context, ConnectHubDatabase::class.java).allowMainThreadQueries().build()
         commentDao = database.commentDao()
+        database.postDao().upsertPost(
+            PostEntity(
+                id = "post-1", authorId = "user-1", authorName = "Maya", authorHandle = "maya", authorAvatarUrl = null,
+                content = "Post", imageUrl = null, createdAt = 1L, likeCount = 0, commentCount = 2,
+                isLiked = false, isBookmarked = false, isMine = false,
+            ),
+        )
     }
 
     @After
@@ -38,62 +38,20 @@ class CommentDaoTest {
     }
 
     @Test
-    fun insertAndReadComments() = runTest {
-        commentDao.upsertComments(listOf(testCommentEntity(id = "comment-1")))
-
-        val comments = commentDao.observeComments("post-1").first()
-
-        assertEquals(listOf("comment-1"), comments.map { it.id })
+    fun commentsOldestFirst() = runTest {
+        commentDao.upsertComments(listOf(comment("second", createdAt = 2), comment("first", createdAt = 1)))
+        assertEquals(listOf("first", "second"), commentDao.observeComments("post-1").first().map { it.id })
     }
 
     @Test
-    fun deleteOwnCommentOnlyDeletesOwnRows() = runTest {
-        commentDao.upsertComments(
-            listOf(
-                testCommentEntity(id = "own-comment", isOwnComment = true),
-                testCommentEntity(id = "other-comment", isOwnComment = false),
-            ),
-        )
-
-        commentDao.deleteOwnComment("own-comment")
-        commentDao.deleteOwnComment("other-comment")
-
-        val comments = commentDao.observeComments("post-1").first()
-        assertEquals(listOf("other-comment"), comments.map { it.id })
+    fun theServersListReplacesTheCache() = runTest {
+        commentDao.upsertComments(listOf(comment("deleted-elsewhere"), comment("kept")))
+        commentDao.replaceComments("post-1", listOf(comment("kept"), comment("new")))
+        assertEquals(setOf("kept", "new"), commentDao.observeComments("post-1").first().map { it.id }.toSet())
     }
 
-    private fun testPostEntity(): PostEntity = PostEntity(
-        id = "post-1",
-        authorId = "user-1",
-        authorName = "Maya Chen",
-        authorAvatarUrl = "",
-        authorBio = "Android Engineer",
-        authorFollowersCount = 10,
-        authorFollowingCount = 4,
-        content = "Cached post",
-        imageUrl = null,
-        createdAt = 1_000L,
-        likeCount = 4,
-        commentCount = 2,
-        isLiked = false,
-        isBookmarked = false,
-        page = 1,
-    )
-
-    private fun testCommentEntity(
-        id: String,
-        isOwnComment: Boolean = false,
-    ): CommentEntity = CommentEntity(
-        id = id,
-        postId = "post-1",
-        authorId = "user-1",
-        authorName = "Omar Malik",
-        authorAvatarUrl = "",
-        authorBio = "Product Designer",
-        authorFollowersCount = 10,
-        authorFollowingCount = 4,
-        text = "Helpful comment",
-        createdAt = 1_000L,
-        isOwnComment = isOwnComment,
+    private fun comment(id: String, createdAt: Long = 1L) = CommentEntity(
+        id = id, postId = "post-1", authorId = "user-2", authorName = "Omar", authorHandle = "omar",
+        authorAvatarUrl = null, text = "Comment $id", createdAt = createdAt, isMine = false, canDelete = false,
     )
 }

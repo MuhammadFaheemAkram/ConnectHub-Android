@@ -1,0 +1,77 @@
+{
+  "items": [
+    {
+      "id": "379152b5-2960-4589-bbb8-31eb7f00f586",
+      "author": {
+        "id": "bb361f52-233d-4742-b99d-2653802a0c88",
+        "name": "Maya Chen",
+        "handle": "maya_chen",
+        "avatarUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330"
+      },
+      "content": "Shipping small, well-tested slices keeps product work calm. Today I am sketching the offline feed cache before the API surface gets locked. #android",
+      "imageUrl": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3",
+      "thumbnailUrl": "https://images.unsplash.com/photo-1516321318423-f06f85e504b3",
+      "imageWidth": null,
+      "imageHeight": null,
+      "createdAt": "2026-12-01T16:25:36.850Z",
+      "likeCount": 4,
+      "commentCount": 1,
+      "isLiked": true,
+      "isBookmarked": false,
+      "isMine": false,
+      "mentions": []
+    },
+    {
+      "id": "c0a0aca4-fb00-419c-a98b-3ea1879a22df",
+      "author": {
+        "id": "b0a8e390-d891-4f5b-a768-da3c64f9c59b",
+        "name": "Demo User",
+        "handle": "demo",
+        "avatarUrl": "https://i.pravatar.cc/300?img=68"
+      },
+      "content": "Hello ConnectHub! Thanks @maya_chen and @ada for the warm welcome. #connecthub",
+      "imageUrl": null,
+      "thumbnailUrl": null,
+      "imageWidth": null,
+      "imageHeight": null,
+      "createdAt": "2026-12-01T16:07:36.850Z",
+      "likeCount": 2,
+      "commentCount": 1,
+      "isLiked": false,
+      "isBookmarked": false,
+      "isMine": true,
+      "mentions": [
+        {
+          "userId": "ec8d9b8e-a1e2-4a4c-9a48-df32a0a36edb",
+          "handle": "ada"
+        },
+        {
+          "userId": "bb361f52-233d-4742-b99d-2653802a0c88",
+          "handle": "maya_chen"
+        }
+      ]
+    },
+    {
+      "id": "619c2717-4f5f-43e8-af3a-6df99de2c6ad",
+      "author": {
+        "id": "993eb9cc-6439-4149-99bc-9eac0af880f8",
+        "name": "Omar Malik",
+        "handle": "omar_malik",
+        "avatarUrl": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
+      },
+      "content": "A good social feed needs rhythm: readable cards, quick actions, and just enough visual density to keep scanning effortless. #design",
+      "imageUrl": null,
+      "thumbnailUrl": null,
+      "imageWidth": null,
+      "imageHeight": null,
+      "createdAt": "2026-12-01T15:37:36.850Z",
+      "likeCount": 1,
+      "commentCount": 0,
+      "isLiked": false,
+      "isBookmarked": false,
+      "isMine": false,
+      "mentions": []
+    }
+  ],
+  "nextCursor": "MjAyNi0xMi0wMVQxNTozNzozNi44NTA0MDcrMDA6MDB8NjE5YzI3MTctNGY1Zi00M2U4LWFmM2EtNmRmOTlkZTJjNmFk"
+}

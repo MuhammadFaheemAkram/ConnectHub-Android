@@ -10,8 +10,13 @@ class FakeBookmarkRepository(
 ) : BookmarkRepository {
     private val posts = MutableStateFlow(initialPosts)
     var removedPostId: String? = null
+    var refreshCount = 0
 
     override fun observeBookmarks(): Flow<List<Post>> = posts
+
+    override suspend fun refreshBookmarks() {
+        refreshCount++
+    }
 
     override suspend fun removeBookmark(postId: String) {
         removedPostId = postId

@@ -1,9 +1,8 @@
 package co.bitfuse.connecthub.data.profile
 
 import androidx.room.Dao
-import androidx.room.Insert
-import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -14,6 +13,6 @@ interface ProfileDao {
     @Query("SELECT * FROM profiles WHERE id = :profileId LIMIT 1")
     suspend fun getProfile(profileId: String): ProfileEntity?
 
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    @Upsert
     suspend fun upsertProfile(profile: ProfileEntity)
 }

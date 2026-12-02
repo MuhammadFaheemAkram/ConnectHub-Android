@@ -247,6 +247,21 @@ The app has an in-app notification feed with Room persistence and fake API refre
 
 Learning point: an in-app notification model and an Android system notification are different concerns. The current project demonstrates the former.
 
+## 16. Step 8A: From Fakes to a Real API
+
+```text
+Screen -> ViewModel -> UseCase -> Repository -> Room Flow        (what the screen shows)
+                                     └-> ConnectHubApi -> Room   (refresh, like, follow, post)
+```
+
+- **Tokens:** the access token (60 min) rides on every request (`AuthInterceptor`). On a 401, `TokenAuthenticator` calls `/auth/refresh` once (synchronized: two screens getting a 401 together must not both use the same rotating refresh token) and retries. A refused refresh clears the tokens, and the session gate shows login.
+- **Secrets at rest:** the tokens are encrypted with an AES key that lives in the Android Keystore and can't be exported. "Who I am" (name, handle) isn't secret and stays in plain DataStore.
+- **Cursors vs pages:** page 2 shifts when new posts arrive; "older than this post" doesn't.
+- **REPLACE vs Upsert:** `INSERT OR REPLACE` is a delete plus an insert, and the delete triggers `ON DELETE CASCADE`. `@Upsert` updates in place.
+- **Optimistic UI:** change the cache first, call the server, replace with the server's answer, roll back on failure.
+- **Idempotency from the phone:** toggles are PUT/DELETE, creates carry a `clientId`, so retries are harmless.
+- **Contract tests:** responses recorded from the real API, parsed by the app's DTOs in a JVM test. A renamed field fails there, not on a phone.
+
 ## Suggested Study Order
 
 1. Start with `domain/model` and one repository interface.

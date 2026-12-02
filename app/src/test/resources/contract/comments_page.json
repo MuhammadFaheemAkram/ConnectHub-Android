@@ -1,0 +1,20 @@
+{
+  "items": [
+    {
+      "id": "85f14372-432c-4cf3-92c5-5f596954ae5d",
+      "postId": "379152b5-2960-4589-bbb8-31eb7f00f586",
+      "author": {
+        "id": "993eb9cc-6439-4149-99bc-9eac0af880f8",
+        "name": "Omar Malik",
+        "handle": "omar_malik",
+        "avatarUrl": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e"
+      },
+      "text": "The offline cache sketch looks great. Ship it!",
+      "createdAt": "2026-12-01T16:30:36.850Z",
+      "isMine": false,
+      "canDelete": false,
+      "mentions": []
+    }
+  ],
+  "nextCursor": null
+}

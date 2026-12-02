@@ -3,6 +3,7 @@ package co.bitfuse.connecthub.feature.bookmarks
 import co.bitfuse.connecthub.bookmarks.FakeBookmarkRepository
 import co.bitfuse.connecthub.core.testing.MainDispatcherRule
 import co.bitfuse.connecthub.domain.usecase.ObserveBookmarksUseCase
+import co.bitfuse.connecthub.domain.usecase.RefreshBookmarksUseCase
 import co.bitfuse.connecthub.domain.usecase.RemoveBookmarkUseCase
 import co.bitfuse.connecthub.feed.FeedTestData
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -50,6 +51,7 @@ class BookmarksViewModelTest {
         return BookmarksViewModel(
             observeBookmarksUseCase = ObserveBookmarksUseCase(repository),
             removeBookmarkUseCase = RemoveBookmarkUseCase(repository),
+            refreshBookmarksUseCase = RefreshBookmarksUseCase(repository),
         )
     }
 }

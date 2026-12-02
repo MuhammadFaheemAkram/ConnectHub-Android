@@ -1,99 +1,90 @@
 package co.bitfuse.connecthub.feed
 
 import co.bitfuse.connecthub.data.feed.BookmarkedPostEntity
+import co.bitfuse.connecthub.data.feed.FeedItemEntity
 import co.bitfuse.connecthub.data.feed.PostDao
 import co.bitfuse.connecthub.data.feed.PostEntity
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 
+/** PostDao in memory (step 8A): posts, feed positions and bookmarks, like the Room tables. */
 class FakePostDao : PostDao {
-    private val posts = MutableStateFlow<List<PostEntity>>(emptyList())
-    private val bookmarks = LinkedHashMap<String, BookmarkedPostEntity>()
+    private val posts = MutableStateFlow<Map<String, PostEntity>>(emptyMap())
+    private val feedItems = MutableStateFlow<List<FeedItemEntity>>(emptyList())
+    private val bookmarks = MutableStateFlow<Map<String, BookmarkedPostEntity>>(emptyMap())
 
-    override fun observeFeed(): Flow<List<PostEntity>> {
-        return posts.map { cachedPosts -> cachedPosts.sortedByDescending { it.createdAt } }
-    }
+    fun feedItems(scope: String): List<FeedItemEntity> = feedItems.value.filter { it.scope == scope }.sortedBy { it.position }
 
-    override fun searchPosts(query: String): Flow<List<PostEntity>> {
-        return posts.map { cachedPosts ->
-            cachedPosts
-                .filter {
-                    it.content.contains(query, ignoreCase = true) ||
-                        it.authorName.contains(query, ignoreCase = true) ||
-                        it.authorBio.contains(query, ignoreCase = true)
-                }
-                .sortedByDescending { it.createdAt }
+    fun bookmarkedIds(): List<String> = bookmarks.value.values.sortedByDescending { it.bookmarkedAt }.map { it.postId }
+
+    override fun observeFeed(scope: String): Flow<List<PostEntity>> =
+        combine(posts, feedItems) { all, items ->
+            items.filter { it.scope == scope }.sortedBy { it.position }.mapNotNull { all[it.postId] }
         }
+
+    override suspend fun clearFeed(scope: String) {
+        feedItems.value = feedItems.value.filterNot { it.scope == scope }
     }
 
-    override fun observePostsByAuthor(authorId: String): Flow<List<PostEntity>> {
-        return posts.map { cachedPosts ->
-            cachedPosts
-                .filter { it.authorId == authorId }
-                .sortedByDescending { it.createdAt }
-        }
+    override suspend fun maxPosition(scope: String): Long? = feedItems(scope).maxOfOrNull { it.position }
+
+    override suspend fun minPosition(scope: String): Long? = feedItems(scope).minOfOrNull { it.position }
+
+    override suspend fun insertFeedItems(items: List<FeedItemEntity>) {
+        val existing = feedItems.value.map { it.scope to it.postId }.toSet()
+        feedItems.value = feedItems.value + items.filterNot { (it.scope to it.postId) in existing } // IGNORE
     }
 
-    override fun observePost(postId: String): Flow<PostEntity?> {
-        return posts.map { cachedPosts -> cachedPosts.firstOrNull { it.id == postId } }
-    }
+    override fun observePostsByAuthor(authorId: String): Flow<List<PostEntity>> =
+        posts.map { all -> all.values.filter { it.authorId == authorId }.sortedByDescending { it.createdAt } }
 
-    override suspend fun getPostById(postId: String): PostEntity? {
-        return posts.value.firstOrNull { it.id == postId }
-    }
+    override fun observePost(postId: String): Flow<PostEntity?> = posts.map { it[postId] }
 
-    override suspend fun getBookmarkedPostIds(): List<String> = bookmarks.keys.toList()
+    override suspend fun getPostById(postId: String): PostEntity? = posts.value[postId]
 
     override suspend fun upsertPosts(posts: List<PostEntity>) {
-        posts.forEach { upsertPost(it) }
+        this.posts.value = this.posts.value + posts.associateBy { it.id }
     }
 
-    override suspend fun upsertPost(post: PostEntity) {
-        val existing = posts.value.associateBy { it.id }.toMutableMap()
-        existing[post.id] = post
-        posts.value = existing.values.toList()
+    override suspend fun deletePost(postId: String) {
+        posts.value = posts.value - postId
+        feedItems.value = feedItems.value.filterNot { it.postId == postId } // CASCADE
+        bookmarks.value = bookmarks.value - postId
     }
+
+    override suspend fun upsertPost(post: PostEntity) = upsertPosts(listOf(post))
 
     override suspend fun updateLikeState(postId: String, isLiked: Boolean, likeCount: Int) {
-        posts.value = posts.value.map { post ->
-            if (post.id == postId) {
-                post.copy(isLiked = isLiked, likeCount = likeCount)
-            } else {
-                post
-            }
-        }
-    }
-
-    override suspend fun updateBookmarkFlag(postId: String, isBookmarked: Boolean) {
-        posts.value = posts.value.map { post ->
-            if (post.id == postId) post.copy(isBookmarked = isBookmarked) else post
-        }
+        val post = posts.value[postId] ?: return
+        upsertPost(post.copy(isLiked = isLiked, likeCount = likeCount))
     }
 
     override suspend fun updateCommentCount(postId: String, delta: Int) {
-        posts.value = posts.value.map { post ->
-            if (post.id == postId) {
-                post.copy(commentCount = (post.commentCount + delta).coerceAtLeast(0))
-            } else {
-                post
-            }
-        }
+        val post = posts.value[postId] ?: return
+        upsertPost(post.copy(commentCount = (post.commentCount + delta).coerceAtLeast(0)))
+    }
+
+    override suspend fun updateBookmarkFlag(postId: String, isBookmarked: Boolean) {
+        val post = posts.value[postId] ?: return
+        upsertPost(post.copy(isBookmarked = isBookmarked))
     }
 
     override suspend fun upsertBookmark(bookmarkedPost: BookmarkedPostEntity) {
-        bookmarks[bookmarkedPost.postId] = bookmarkedPost
+        bookmarks.value = bookmarks.value + (bookmarkedPost.postId to bookmarkedPost)
     }
 
     override suspend fun deleteBookmark(postId: String) {
-        bookmarks.remove(postId)
+        bookmarks.value = bookmarks.value - postId
     }
 
-    override fun observeBookmarkedPosts(): Flow<List<PostEntity>> {
-        return posts.map { cachedPosts ->
-            cachedPosts
-                .filter { it.id in bookmarks.keys }
-                .sortedByDescending { bookmarks[it.id]?.bookmarkedAt ?: 0L }
-        }
+    override suspend fun clearBookmarks() {
+        bookmarks.value = emptyMap()
     }
+
+    override fun observeBookmarkedPosts(): Flow<List<PostEntity>> =
+        combine(posts, bookmarks) { all, saved ->
+            saved.values.sortedByDescending { it.bookmarkedAt }.mapNotNull { all[it.postId] }
+        }
 }

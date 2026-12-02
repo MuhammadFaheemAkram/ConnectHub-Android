@@ -11,11 +11,13 @@ ConnectHub has completed its seven planned implementation phases. Future work sh
 - Phase 5: search, recent searches, bookmarks, profile, and edit profile
 - Phase 6: chat, notifications, and persisted settings
 - Phase 7: open-source metadata, documentation, CI, and polish
+- Step 8A (branch `feature/api-binding`): the real ConnectHub API for auth, feeds, posts, comments, profiles and search; encrypted tokens; Room v5 with exported schemas and a migration test ([summary](PHASE_8A_SUMMARY.md), [integration](BACKEND_INTEGRATION.md))
+- Step 8B (next): FCM push, server notifications, Socket.IO chat, image uploads, synced settings
 
 ## Near-Term Improvements
 
 - Add real screenshot assets to `docs/SCREENSHOTS.md`.
-- Export Room schemas and add migration tests for versions 1 through 4.
+- ~~Export Room schemas and add migration tests~~ (8A: schemas exported from v4, `MigrationTest` for 4 → 5).
 - Add Turbine for precise Flow emission assertions.
 - Add Compose navigation tests for major user journeys.
 - Add accessibility content descriptions, semantics checks, and larger-font testing.
@@ -30,10 +32,10 @@ ConnectHub has completed its seven planned implementation phases. Future work sh
 
 ## Production Backend Path
 
-- Add Retrofit/OkHttp implementations behind the existing API interfaces.
+- ~~Add Retrofit/OkHttp implementations~~ (8A).
 - Move fake implementations into a demo build variant.
-- Add secure token refresh and encrypted credential storage.
-- Define API error models and retry policy.
+- ~~Add secure token refresh and encrypted credential storage~~ (8A).
+- ~~Define API error models~~ (8A: `ApiException` with the server's code and message).
 - Add real-time chat through WebSocket or a managed messaging service.
 - Add push notifications through Firebase Cloud Messaging.
 
