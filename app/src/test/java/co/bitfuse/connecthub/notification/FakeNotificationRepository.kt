@@ -13,6 +13,7 @@ class FakeNotificationRepository(
     var refreshed = false
     var markedReadId: String? = null
     var markedAllRead = false
+    val unread = MutableStateFlow(1)
 
     override fun observeNotifications(): Flow<List<AppNotification>> = notifications
 
@@ -30,6 +31,14 @@ class FakeNotificationRepository(
     override suspend fun markAllRead() {
         markedAllRead = true
         notifications.value = notifications.value.map { it.copy(isRead = true) }
+    }
+
+    override fun observeUnreadCount(): Flow<Int> = unread
+
+    override suspend fun refreshUnreadCount() = Unit
+
+    override fun onUnreadCountPushed(count: Int) {
+        unread.value = count
     }
 
     companion object {

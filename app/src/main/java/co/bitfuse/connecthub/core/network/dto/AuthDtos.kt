@@ -44,12 +44,16 @@ data class MeDto(
 )
 
 /**
- * PATCH /me/profile. All three are always sent: the edit form shows all of
- * them. avatarUrl = null removes the avatar (an empty field in the form).
+ * PUT /me/devices/{installationId} (step 8B): THIS installation and its FCM
+ * token. Idempotent: the same call twice leaves one row; a token that another
+ * account had on this phone moves to this one.
  */
 @Serializable
-data class ProfileUpdateDto(
-    val name: String,
-    val bio: String,
-    val avatarUrl: String?,
+data class DeviceRegisterDto(
+    val platform: String = "ANDROID",
+    val pushToken: String?,
+    val appVersion: String?,
+    val osVersion: String?,
+    val locale: String?,
+    val timeZone: String?,
 )

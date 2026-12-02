@@ -4,9 +4,11 @@ data class ConversationUiModel(
     val id: String,
     val participantName: String,
     val participantHeadline: String,
+    val participantAvatarUrl: String? = null,
     val lastMessage: String,
     val unreadCount: Int,
     val updatedAt: Long,
+    val muted: Boolean = false,
 )
 
 data class ChatListUiState(

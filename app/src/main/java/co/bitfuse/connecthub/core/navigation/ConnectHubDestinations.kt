@@ -42,7 +42,7 @@ val ConnectHubBottomDestinations = listOf(
         label = MainRoute.Notifications.title,
         selectedIcon = Icons.Filled.Notifications,
         unselectedIcon = Icons.Outlined.NotificationsNone,
-        badgeCount = 3,
+        // Step 8B: the real unread count is filled in by ConnectHubMainScaffold (AppShellViewModel).
     ),
     ConnectHubNavigationItem(
         route = MainRoute.Profile.route,

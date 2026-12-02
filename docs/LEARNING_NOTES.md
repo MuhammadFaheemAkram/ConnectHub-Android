@@ -262,6 +262,16 @@ Screen -> ViewModel -> UseCase -> Repository -> Room Flow        (what the scree
 - **Idempotency from the phone:** toggles are PUT/DELETE, creates carry a `clientId`, so retries are harmless.
 - **Contract tests:** responses recorded from the real API, parsed by the app's DTOs in a JVM test. A renamed field fails there, not on a phone.
 
+## 17. Step 8B: Photos, Push and Real-Time Chat
+
+- **Photo Picker and camera without permissions:** `PickVisualMedia` gives one chosen photo; `TakePicture` lets the camera app write into a `FileProvider` file. Neither needs a storage or camera permission.
+- **Prepare before upload:** decode with `inSampleSize` (never the full 12 MP), rotate by EXIF (re-encoding drops the tag), scale, JPEG. Upload in the background while the user types.
+- **Presigned upload:** the API signs a multipart form for one file; the phone sends it straight to storage; the API checks and processes it. The database keeps keys; responses carry URLs.
+- **FCM token lifecycle:** register after login, on start, and in `onNewToken`; the server ties the token to the installation and removes it at logout. Background pushes are shown by Android; foreground ones by the app.
+- **Socket in the foreground, push in the background:** `ProcessLifecycleOwner` decides. After a reconnect: resend the outbox, then catch up by seq.
+- **Room as the outbox:** SENDING / SENT / FAILED rows, a UNIQUE `clientMessageId`, the server's copy replacing the local one in one transaction.
+- **Receipts are positions:** "delivered up to 12", "read up to 10"; a message shows ✓✓ when its seq ≤ the other person's delivered position.
+
 ## Suggested Study Order
 
 1. Start with `domain/model` and one repository interface.

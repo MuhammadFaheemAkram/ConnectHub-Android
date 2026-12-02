@@ -8,12 +8,12 @@ import org.junit.Test
 
 class Phase4UseCaseTest {
     @Test
-    fun `CreatePostUseCase trims content and blank image url`() = runTest {
+    fun `CreatePostUseCase trims content and ignores a blank media id`() = runTest {
         val repository = FakePostRepository()
 
         val post = CreatePostUseCase(repository)(
             content = "  hello phase four  ",
-            imageUrl = "   ",
+            mediaId = "   ",
         )
 
         assertEquals("hello phase four", repository.createdContent)

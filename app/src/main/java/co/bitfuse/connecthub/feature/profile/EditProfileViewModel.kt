@@ -1,5 +1,10 @@
 package co.bitfuse.connecthub.feature.profile
 
+import co.bitfuse.connecthub.domain.model.AvatarChange
+import co.bitfuse.connecthub.domain.model.ImagePurpose
+import co.bitfuse.connecthub.domain.usecase.UploadImageUseCase
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.connecthub.domain.usecase.EnsureProfileUseCase
@@ -21,6 +26,7 @@ class EditProfileViewModel @Inject constructor(
     private val ensureProfileUseCase: EnsureProfileUseCase,
     private val observeProfileUseCase: ObserveProfileUseCase,
     private val updateProfileUseCase: UpdateProfileUseCase,
+    private val uploadImageUseCase: UploadImageUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(EditProfileUiState())
     val uiState: StateFlow<EditProfileUiState> = _uiState.asStateFlow()
@@ -29,6 +35,7 @@ class EditProfileViewModel @Inject constructor(
     val effects = effectChannel.receiveAsFlow()
 
     private var loadedInitialProfile = false
+    private var uploadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -59,7 +66,7 @@ class EditProfileViewModel @Inject constructor(
                             it.copy(
                                 name = user.name,
                                 bio = user.bio,
-                                avatarUrl = user.avatarUrl,
+                                currentAvatarUrl = user.avatarUrl,
                                 isLoading = false,
                                 generalError = null,
                             )
@@ -89,13 +96,37 @@ class EditProfileViewModel @Inject constructor(
         }
     }
 
-    fun onAvatarUrlChange(value: String) {
+    /**
+     * Step 8B: a photo from the gallery or camera. It uploads right away (as
+     * an AVATAR: the server makes 400 px and 96 px squares); Save then sets it.
+     */
+    fun onAvatarPicked(contentUri: String) {
+        uploadJob?.cancel()
         _uiState.update {
-            it.copy(
-                avatarUrl = value,
-                avatarUrlError = null,
-                generalError = null,
-            )
+            it.copy(pickedPhotoUri = contentUri, isUploadingAvatar = true, avatarError = null, avatarChange = AvatarChange.Keep)
+        }
+        uploadJob = viewModelScope.launch {
+            runCatching { uploadImageUseCase(contentUri, ImagePurpose.Avatar) }
+                .onSuccess { image ->
+                    _uiState.update { it.copy(isUploadingAvatar = false, avatarChange = AvatarChange.NewPhoto(image.mediaId)) }
+                }
+                .onFailure { throwable ->
+                    if (throwable is CancellationException) throw throwable
+                    _uiState.update {
+                        it.copy(
+                            isUploadingAvatar = false,
+                            pickedPhotoUri = null,
+                            avatarError = throwable.message ?: "The photo couldn't be uploaded",
+                        )
+                    }
+                }
+        }
+    }
+
+    fun removeAvatar() {
+        uploadJob?.cancel()
+        _uiState.update {
+            it.copy(pickedPhotoUri = null, isUploadingAvatar = false, avatarError = null, avatarChange = AvatarChange.Remove)
         }
     }
 
@@ -107,26 +138,11 @@ class EditProfileViewModel @Inject constructor(
         } else {
             null
         }
-        val avatarUrlError = if (
-            current.avatarUrl.isNotBlank() &&
-            !current.avatarUrl.startsWith("https://") &&
-            !current.avatarUrl.startsWith("http://")
-        ) {
-            "Use a valid image URL"
-        } else {
-            null
-        }
-
-        if (nameError != null || bioError != null || avatarUrlError != null) {
-            _uiState.update {
-                it.copy(
-                    nameError = nameError,
-                    bioError = bioError,
-                    avatarUrlError = avatarUrlError,
-                )
-            }
+        if (nameError != null || bioError != null) {
+            _uiState.update { it.copy(nameError = nameError, bioError = bioError) }
             return
         }
+        if (!current.canSave) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, generalError = null) }
@@ -134,7 +150,7 @@ class EditProfileViewModel @Inject constructor(
                 updateProfileUseCase(
                     name = current.name,
                     bio = current.bio,
-                    avatarUrl = current.avatarUrl,
+                    avatar = current.avatarChange,
                 )
             }.onSuccess {
                 _uiState.update { it.copy(isSaving = false) }

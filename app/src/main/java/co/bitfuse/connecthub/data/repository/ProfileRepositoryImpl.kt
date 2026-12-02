@@ -4,11 +4,11 @@ import co.bitfuse.connecthub.core.common.dispatcher.DispatcherProvider
 import co.bitfuse.connecthub.core.datastore.SessionLocalDataSource
 import co.bitfuse.connecthub.core.network.ConnectHubApi
 import co.bitfuse.connecthub.core.network.apiCall
-import co.bitfuse.connecthub.core.network.dto.ProfileUpdateDto
 import co.bitfuse.connecthub.data.feed.PostDao
 import co.bitfuse.connecthub.data.mapper.toDomain
 import co.bitfuse.connecthub.data.mapper.toEntity
 import co.bitfuse.connecthub.data.profile.ProfileDao
+import co.bitfuse.connecthub.domain.model.AvatarChange
 import co.bitfuse.connecthub.domain.model.Post
 import co.bitfuse.connecthub.domain.model.User
 import co.bitfuse.connecthub.domain.repository.ProfileRepository
@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 /**
@@ -57,9 +60,18 @@ class ProfileRepositoryImpl @Inject constructor(
         }
     }
 
-    override suspend fun updateProfile(name: String, bio: String, avatarUrl: String) {
+    override suspend fun updateProfile(name: String, bio: String, avatar: AvatarChange) {
         withContext(dispatchers.io) {
-            val body = ProfileUpdateDto(name = name.trim(), bio = bio.trim(), avatarUrl = avatarUrl.trim().ifBlank { null })
+            // "Send only what changed": no avatar key at all keeps the current one.
+            val body = buildJsonObject {
+                put("name", name.trim())
+                put("bio", bio.trim())
+                when (avatar) {
+                    AvatarChange.Keep -> Unit
+                    AvatarChange.Remove -> put("avatarUrl", JsonNull)
+                    is AvatarChange.NewPhoto -> put("avatarMediaId", avatar.mediaId)
+                }
+            }
             val me = apiCall(json) { api.updateProfile(body) }
             profileDao.upsertProfile(me.toEntity())
             session.saveUser(me.toDomain())

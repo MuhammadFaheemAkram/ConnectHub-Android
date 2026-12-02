@@ -7,10 +7,11 @@ import javax.inject.Inject
 class CreatePostUseCase @Inject constructor(
     private val postRepository: PostRepository,
 ) {
-    suspend operator fun invoke(content: String, imageUrl: String?): Post {
+    /** mediaId: a photo already uploaded with UploadImageUseCase (step 8B), or null for text only. */
+    suspend operator fun invoke(content: String, mediaId: String?): Post {
         return postRepository.createPost(
             content = content.trim(),
-            imageUrl = imageUrl?.trim()?.takeIf { it.isNotBlank() },
+            mediaId = mediaId?.takeIf { it.isNotBlank() },
         )
     }
 }

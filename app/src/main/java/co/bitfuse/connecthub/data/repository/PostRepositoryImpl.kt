@@ -45,8 +45,8 @@ class PostRepositoryImpl @Inject constructor(
      * (a dropped connection) resends the same body, and the server answers
      * with the first post instead of creating a second.
      */
-    override suspend fun createPost(content: String, imageUrl: String?): Post = withContext(dispatchers.io) {
-        val request = CreatePostRequestDto(content = content, imageUrl = imageUrl, clientId = UUID.randomUUID().toString())
+    override suspend fun createPost(content: String, mediaId: String?): Post = withContext(dispatchers.io) {
+        val request = CreatePostRequestDto(content = content, mediaId = mediaId, clientId = UUID.randomUUID().toString())
         val post = apiCall(json) { api.createPost(request) }.toEntity()
         postDao.upsertPost(post)
         // On top of both feeds right away (mine are in "Following" too); the next refresh confirms it.

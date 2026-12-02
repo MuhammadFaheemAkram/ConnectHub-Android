@@ -1,5 +1,7 @@
 package co.bitfuse.connecthub.feature.settings
 
+import co.bitfuse.connecthub.domain.usecase.UpdatePushPreferenceUseCase
+import co.bitfuse.connecthub.domain.usecase.RefreshSettingsUseCase
 import co.bitfuse.connecthub.core.testing.MainDispatcherRule
 import co.bitfuse.connecthub.domain.usecase.ClearCacheUseCase
 import co.bitfuse.connecthub.domain.usecase.ObserveSettingsUseCase
@@ -62,6 +64,8 @@ class SettingsViewModelTest {
             updateNotificationSettingUseCase = UpdateNotificationSettingUseCase(repository),
             updateLanguageUseCase = UpdateLanguageUseCase(repository),
             clearCacheUseCase = ClearCacheUseCase(repository),
+            refreshSettingsUseCase = RefreshSettingsUseCase(repository),
+            updatePushPreferenceUseCase = UpdatePushPreferenceUseCase(repository),
         )
     }
 }

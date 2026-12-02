@@ -8,5 +8,6 @@ data class UserProfileUiState(
     val user: User? = null,
     val posts: List<PostUiModel> = emptyList(),
     val isUpdatingFollow: Boolean = false,
+    val isOpeningChat: Boolean = false,
     val errorMessage: String? = null,
 )

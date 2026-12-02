@@ -1,6 +1,8 @@
 package co.bitfuse.connecthub.feature.settings
 
 import androidx.compose.foundation.clickable
+import co.bitfuse.connecthub.domain.model.AppLanguage
+import co.bitfuse.connecthub.domain.model.PushKind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +67,7 @@ fun SettingsRoute(
             onDynamicColorChange = viewModel::updateDynamicColor,
             onNotificationsChange = viewModel::updateNotifications,
             onLanguageChange = viewModel::updateLanguage,
+            onPushPreferenceChange = viewModel::updatePushPreference,
             onClearCache = viewModel::clearCache,
             onLogout = onLogout,
             modifier = Modifier.padding(innerPadding),
@@ -82,6 +85,7 @@ fun SettingsScreen(
     onClearCache: () -> Unit,
     onLogout: () -> Unit,
     modifier: Modifier = Modifier,
+    onPushPreferenceChange: (PushKind, Boolean) -> Unit = { _, _ -> },
 ) {
     var languageExpanded by remember { mutableStateOf(false) }
 
@@ -126,7 +130,8 @@ fun SettingsScreen(
         }
         item {
             ListItem(
-                headlineContent = { Text(text = "Notifications") },
+                headlineContent = { Text(text = "Push notifications") },
+                supportingContent = { Text(text = "For this account, on every device") },
                 leadingContent = { Icon(Icons.Outlined.NotificationsNone, contentDescription = null) },
                 trailingContent = {
                     Switch(
@@ -136,10 +141,27 @@ fun SettingsScreen(
                 },
             )
         }
+        // Step 8B: one switch per kind, only while pushes are on at all.
+        if (uiState.notificationsEnabled) {
+            PushKind.entries.forEach { kind ->
+                item(key = kind.name) {
+                    ListItem(
+                        headlineContent = { Text(text = kind.label) },
+                        trailingContent = {
+                            Switch(
+                                checked = uiState.push.isOn(kind),
+                                onCheckedChange = { enabled -> onPushPreferenceChange(kind, enabled) },
+                            )
+                        },
+                        modifier = Modifier.padding(start = 40.dp),
+                    )
+                }
+            }
+        }
         item {
             ListItem(
                 headlineContent = { Text(text = "Language") },
-                supportingContent = { Text(text = uiState.language) },
+                supportingContent = { Text(text = "${uiState.language} (also the language of your push notifications)") },
                 leadingContent = { Icon(Icons.Outlined.Language, contentDescription = null) },
                 modifier = Modifier.clickable { languageExpanded = true },
             )
@@ -197,4 +219,4 @@ fun AboutScreen(
     )
 }
 
-private val languages = listOf("English", "Spanish", "French")
+private val languages = AppLanguage.entries.map { it.displayName }

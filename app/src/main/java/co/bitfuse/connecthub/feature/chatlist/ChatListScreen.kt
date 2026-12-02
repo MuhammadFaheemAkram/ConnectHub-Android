@@ -94,7 +94,7 @@ fun ChatListScreen(
                 item {
                     ConnectHubEmptyState(
                         title = "No conversations",
-                        message = "Search another name or start from the seeded chat list.",
+                        message = "Open someone's profile and tap Message to start a chat.",
                         icon = Icons.Outlined.ChatBubbleOutline,
                     )
                 }
@@ -105,8 +105,8 @@ fun ChatListScreen(
                 ) { conversation ->
                     ListItem(
                         headlineContent = { Text(text = conversation.participantName) },
-                        supportingContent = { Text(text = conversation.lastMessage) },
-                        leadingContent = { ConnectHubAvatar(name = conversation.participantName) },
+                        supportingContent = { Text(text = conversation.lastMessage, maxLines = 1) },
+                        leadingContent = { ConnectHubAvatar(name = conversation.participantName, imageUrl = conversation.participantAvatarUrl) },
                         trailingContent = {
                             if (conversation.unreadCount > 0) {
                                 Badge { Text(text = conversation.unreadCount.toString()) }

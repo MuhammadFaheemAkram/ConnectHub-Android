@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.settings
 
+import co.bitfuse.connecthub.domain.model.PushKind
 import co.bitfuse.connecthub.domain.model.AppSettings
 import co.bitfuse.connecthub.domain.repository.SettingsRepository
 import kotlinx.coroutines.flow.Flow
@@ -27,6 +28,16 @@ class FakeSettingsRepository(
 
     override suspend fun updateLanguage(language: String) {
         settings.value = settings.value.copy(language = language)
+    }
+
+    var refreshed = false
+
+    override suspend fun refreshSettings() {
+        refreshed = true
+    }
+
+    override suspend fun updatePushPreference(kind: PushKind, enabled: Boolean) {
+        settings.value = settings.value.copy(push = settings.value.push.with(kind, enabled))
     }
 
     override suspend fun clearCache() {

@@ -1,13 +1,20 @@
 package co.bitfuse.connecthub.feature.profile
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import co.bitfuse.connecthub.core.designsystem.component.ConnectHubAvatar
+import co.bitfuse.connecthub.core.designsystem.component.PhotoPickerButtons
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -53,7 +60,8 @@ fun EditProfileRoute(
             uiState = uiState,
             onNameChange = viewModel::onNameChange,
             onBioChange = viewModel::onBioChange,
-            onAvatarUrlChange = viewModel::onAvatarUrlChange,
+            onAvatarPicked = { uri -> viewModel.onAvatarPicked(uri.toString()) },
+            onRemoveAvatar = viewModel::removeAvatar,
             onSave = viewModel::saveProfile,
             modifier = Modifier.padding(innerPadding),
         )
@@ -65,7 +73,8 @@ fun EditProfileScreen(
     uiState: EditProfileUiState,
     onNameChange: (String) -> Unit,
     onBioChange: (String) -> Unit,
-    onAvatarUrlChange: (String) -> Unit,
+    onAvatarPicked: (Uri) -> Unit,
+    onRemoveAvatar: () -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,6 +92,7 @@ fun EditProfileScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        AvatarEditor(uiState = uiState, onAvatarPicked = onAvatarPicked, onRemoveAvatar = onRemoveAvatar)
         ConnectHubTextField(
             value = uiState.name,
             onValueChange = onNameChange,
@@ -99,14 +109,6 @@ fun EditProfileScreen(
             isError = uiState.bioError != null,
             modifier = Modifier.fillMaxWidth(),
             singleLine = false,
-        )
-        ConnectHubTextField(
-            value = uiState.avatarUrl,
-            onValueChange = onAvatarUrlChange,
-            label = "Avatar URL",
-            leadingIcon = Icons.Outlined.Image,
-            supportingText = uiState.avatarUrlError,
-            modifier = Modifier.fillMaxWidth(),
         )
         uiState.generalError?.let { message ->
             Text(
@@ -125,3 +127,32 @@ fun EditProfileScreen(
         )
     }
 }
+
+/** Step 8B: the avatar, with Gallery / Camera, and Remove when there is one. */
+@Composable
+private fun AvatarEditor(
+    uiState: EditProfileUiState,
+    onAvatarPicked: (Uri) -> Unit,
+    onRemoveAvatar: () -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            ConnectHubAvatar(name = uiState.name, size = 96.dp, imageUrl = uiState.avatarPreview)
+            if (uiState.isUploadingAvatar) {
+                CircularProgressIndicator(modifier = Modifier.size(96.dp))
+            }
+        }
+        PhotoPickerButtons(onPicked = onAvatarPicked, enabled = !uiState.isSaving)
+        if (uiState.avatarPreview != null) {
+            TextButton(onClick = onRemoveAvatar, enabled = !uiState.isSaving) { Text("Remove photo") }
+        }
+        uiState.avatarError?.let { message ->
+            Text(text = message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+        }
+    }
+}
+

@@ -31,7 +31,7 @@ object DatabaseModule {
             context,
             ConnectHubDatabase::class.java,
             DatabasePlaceholder.databaseName,
-        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5).build()
+        ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6).build()
     }
 
     @Provides
@@ -200,5 +200,31 @@ object DatabaseModule {
         "CREATE TABLE IF NOT EXISTS `comments` (`id` TEXT NOT NULL, `postId` TEXT NOT NULL, `authorId` TEXT NOT NULL, `authorName` TEXT NOT NULL, `authorHandle` TEXT NOT NULL, `authorAvatarUrl` TEXT, `text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `isMine` INTEGER NOT NULL, `canDelete` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`postId`) REFERENCES `posts`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "CREATE INDEX IF NOT EXISTS `index_comments_postId` ON `comments` (`postId`)",
         "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `handle` TEXT NOT NULL, `avatarUrl` TEXT, `bio` TEXT NOT NULL, `followersCount` INTEGER NOT NULL, `followingCount` INTEGER NOT NULL, `postsCount` INTEGER NOT NULL, `isMe` INTEGER NOT NULL, `isFollowing` INTEGER NOT NULL, `followsYou` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+    )
+
+    /**
+     * Step 8B: chat and notifications come from the server now. Their fake-era
+     * tables (fake ids, a different shape: no seq, no outbox status, a
+     * pre-written sentence) are a cache: dropped and created empty; the next
+     * refresh fills them. Posts, comments, profiles and recent searches stay.
+     * The CREATE statements are Room's own, from app/schemas/.../6.json.
+     */
+    val MIGRATION_5_6 = object : Migration(5, 6) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("DROP TABLE IF EXISTS `messages`")
+            db.execSQL("DROP TABLE IF EXISTS `conversations`")
+            db.execSQL("DROP TABLE IF EXISTS `notifications`")
+            for (statement in SCHEMA_6_CHAT_TABLES) {
+                db.execSQL(statement)
+            }
+        }
+    }
+
+    private val SCHEMA_6_CHAT_TABLES = listOf(
+        "CREATE TABLE IF NOT EXISTS `conversations` (`id` TEXT NOT NULL, `participantId` TEXT NOT NULL, `participantName` TEXT NOT NULL, `participantHandle` TEXT NOT NULL, `participantAvatarUrl` TEXT, `lastMessageText` TEXT NOT NULL, `lastMessageIsMine` INTEGER NOT NULL, `lastSeq` INTEGER NOT NULL, `unreadCount` INTEGER NOT NULL, `lastActivityAt` INTEGER NOT NULL, `muted` INTEGER NOT NULL, `theirDeliveredSeq` INTEGER NOT NULL, `theirReadSeq` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "CREATE TABLE IF NOT EXISTS `messages` (`id` TEXT NOT NULL, `conversationId` TEXT NOT NULL, `seq` INTEGER, `senderId` TEXT NOT NULL, `clientMessageId` TEXT NOT NULL, `text` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `isMine` INTEGER NOT NULL, `status` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`conversationId`) REFERENCES `conversations`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "CREATE INDEX IF NOT EXISTS `index_messages_conversationId_seq` ON `messages` (`conversationId`, `seq`)",
+        "CREATE UNIQUE INDEX IF NOT EXISTS `index_messages_clientMessageId` ON `messages` (`clientMessageId`)",
+        "CREATE TABLE IF NOT EXISTS `notifications` (`id` TEXT NOT NULL, `type` TEXT NOT NULL, `title` TEXT NOT NULL, `body` TEXT NOT NULL, `postId` TEXT, `actorId` TEXT, `actorAvatarUrl` TEXT, `createdAt` INTEGER NOT NULL, `updatedAtIso` TEXT NOT NULL, `isRead` INTEGER NOT NULL, PRIMARY KEY(`id`))",
     )
 }

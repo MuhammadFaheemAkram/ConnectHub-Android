@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.domain.usecase
 
+import co.bitfuse.connecthub.domain.model.AvatarChange
 import co.bitfuse.connecthub.bookmarks.FakeBookmarkRepository
 import co.bitfuse.connecthub.feed.FeedTestData
 import co.bitfuse.connecthub.profile.FakeProfileRepository
@@ -37,11 +38,11 @@ class Phase5UseCaseTest {
         UpdateProfileUseCase(repository)(
             name = "Alex Updated",
             bio = "Updated bio",
-            avatarUrl = "https://example.com/avatar.png",
+            avatar = AvatarChange.NewPhoto("media-9"),
         )
 
         assertEquals("Alex Updated", repository.updatedName)
         assertEquals("Updated bio", repository.updatedBio)
-        assertEquals("https://example.com/avatar.png", repository.updatedAvatarUrl)
+        assertEquals(AvatarChange.NewPhoto("media-9"), repository.updatedAvatar)
     }
 }

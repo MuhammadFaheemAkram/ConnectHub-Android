@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.chat
 
+import kotlinx.coroutines.flow.map
 import co.bitfuse.connecthub.domain.model.Conversation
 import co.bitfuse.connecthub.domain.model.Message
 import co.bitfuse.connecthub.domain.model.User
@@ -16,6 +17,12 @@ class FakeChatRepository(
     var refreshedConversations = false
     var refreshedMessagesFor: String? = null
     var sentText: String? = null
+    var markedRead: String? = null
+    var retried: String? = null
+    val typingSent = mutableListOf<Boolean>()
+    val typing = MutableStateFlow(false)
+    var openedWith: String? = null
+    var mutedTo: Boolean? = null
 
     override fun observeConversations(): Flow<List<Conversation>> = conversations
 
@@ -38,15 +45,41 @@ class FakeChatRepository(
             text = text,
             createdAt = 2_000L,
             isMine = true,
-        ) + Message(
-            id = "reply-message",
-            conversationId = conversationId,
-            senderId = "user-maya",
-            text = "Got it.",
-            createdAt = 3_000L,
-            isMine = false,
+            seq = 2,
         )
     }
+
+    override fun observeConversation(conversationId: String): Flow<Conversation?> =
+        conversations.map { all -> all.firstOrNull { it.id == conversationId } }
+
+    override suspend fun loadOlderMessages(conversationId: String): Boolean = false
+
+    override suspend fun retryMessage(clientMessageId: String) {
+        retried = clientMessageId
+    }
+
+    override suspend fun markRead(conversationId: String) {
+        markedRead = conversationId
+        conversations.value = conversations.value.map { if (it.id == conversationId) it.copy(unreadCount = 0) else it }
+    }
+
+    override suspend fun openConversationWith(userId: String): String {
+        openedWith = userId
+        return "conversation-with-$userId"
+    }
+
+    override suspend fun setMuted(conversationId: String, muted: Boolean) {
+        mutedTo = muted
+        conversations.value = conversations.value.map { if (it.id == conversationId) it.copy(muted = muted) else it }
+    }
+
+    override fun observeTyping(conversationId: String): Flow<Boolean> = typing
+
+    override fun sendTyping(conversationId: String, isTyping: Boolean) {
+        typingSent += isTyping
+    }
+
+    override fun observeUnreadChats(): Flow<Int> = conversations.map { all -> all.count { it.unreadCount > 0 } }
 
     companion object {
         fun sampleUser(): User = User(
@@ -73,6 +106,7 @@ class FakeChatRepository(
             text = "Can you review this?",
             createdAt = 1_000L,
             isMine = false,
+            seq = 1,
         )
     }
 }

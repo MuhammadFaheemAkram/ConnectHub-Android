@@ -30,7 +30,7 @@ import co.bitfuse.connecthub.data.search.RecentSearchEntity
         MessageEntity::class,
         NotificationEntity::class,
     ],
-    version = 5,
+    version = 6,
     // Step 8A: schemas are exported (app/schemas/) and checked by MigrationTest.
     exportSchema = true,
 )

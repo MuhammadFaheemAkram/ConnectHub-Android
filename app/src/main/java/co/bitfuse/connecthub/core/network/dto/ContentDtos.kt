@@ -47,14 +47,15 @@ data class PostDto(
 )
 
 /**
- * POST /posts. clientId: a UUID made BEFORE sending and kept across retries,
+ * POST /posts (no image URL from the app since 8B: photos are uploaded). clientId: a UUID made BEFORE sending and kept across retries,
  * so a timeout-and-retry can never create the post twice (the server answers
  * 200 with the first one).
  */
 @Serializable
 data class CreatePostRequestDto(
     val content: String,
-    val imageUrl: String? = null,
+    /** Step 8B: an uploaded photo (READY, purpose POST). The URL comes back in the post. */
+    val mediaId: String? = null,
     val clientId: String,
 )
 
@@ -106,3 +107,42 @@ data class UserSummaryDto(
     val isFollowing: Boolean = false,
     val followsYou: Boolean = false,
 )
+
+// ------------------------------------------------------------- notifications (step 8B)
+
+@Serializable
+data class NotificationPostDto(
+    val id: String,
+    val snippet: String,
+    val imageUrl: String? = null,
+)
+
+@Serializable
+data class NotificationCommentDto(
+    val id: String,
+    val snippet: String,
+)
+
+/** {kind, actors (newest first, up to 3), actorCount, post?, comment?}: data, not a sentence. */
+@Serializable
+data class NotificationDto(
+    val id: String,
+    val kind: String,
+    val actors: List<AuthorDto>,
+    val actorCount: Int,
+    val post: NotificationPostDto? = null,
+    val comment: NotificationCommentDto? = null,
+    val createdAt: String,
+    val updatedAt: String,
+    val isRead: Boolean,
+)
+
+@Serializable
+data class UnreadCountDto(val count: Int)
+
+/** POST /notifications/read-all: up to the newest one the user has SEEN. */
+@Serializable
+data class ReadAllRequestDto(val upTo: String?)
+
+@Serializable
+data class ReadAllResponseDto(val marked: Int)

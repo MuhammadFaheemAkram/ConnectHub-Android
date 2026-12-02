@@ -72,8 +72,15 @@ class ChatListViewModel @Inject constructor(
 private fun Conversation.toUiModel(): ConversationUiModel = ConversationUiModel(
     id = id,
     participantName = participant.name,
-    participantHeadline = participant.bio.ifBlank { "ConnectHub member" },
-    lastMessage = lastMessage,
+    participantHeadline = if (participant.handle.isNotBlank()) "@${participant.handle}" else "ConnectHub member",
+    participantAvatarUrl = participant.avatarUrl.ifBlank { null },
+    // Step 8B: "You: ..." for my own last message, like every messenger.
+    lastMessage = when {
+        lastMessage.isBlank() -> "No messages yet"
+        lastMessageIsMine -> "You: $lastMessage"
+        else -> lastMessage
+    },
     unreadCount = unreadCount,
     updatedAt = updatedAt,
+    muted = muted,
 )

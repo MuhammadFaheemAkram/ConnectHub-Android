@@ -1,5 +1,8 @@
 package co.bitfuse.connecthub
 
+import android.content.Intent
+import co.bitfuse.connecthub.core.app.DeepLinkBus
+import javax.inject.Inject
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,8 +22,12 @@ import dagger.hilt.android.AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     private val appSettingsViewModel: AppSettingsViewModel by viewModels()
 
+    /** Step 8B: a tapped notification's destination (opened by ConnectHubMainScaffold). */
+    @Inject lateinit var deepLinks: DeepLinkBus
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) deepLinks.handle(intent)
         enableEdgeToEdge()
         setContent {
             val settings by appSettingsViewModel.settings.collectAsStateWithLifecycle()
@@ -33,5 +40,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** singleTop: a notification tapped while the app is open arrives here. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        deepLinks.handle(intent)
     }
 }

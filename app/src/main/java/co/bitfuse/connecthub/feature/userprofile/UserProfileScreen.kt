@@ -3,6 +3,8 @@ package co.bitfuse.connecthub.feature.userprofile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -34,6 +36,7 @@ import co.bitfuse.connecthub.feature.profile.ProfileStats
 
 @Composable
 fun UserProfileRoute(
+    onOpenChat: (String) -> Unit,
     onOpenPost: (String) -> Unit,
     onOpenComments: (String) -> Unit,
     onEditProfile: () -> Unit,
@@ -41,6 +44,10 @@ fun UserProfileRoute(
     viewModel: UserProfileViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    // Step 8B: "Message" finds or creates the chat, then opens it.
+    LaunchedEffect(viewModel) {
+        viewModel.openChat.collect { conversationId -> onOpenChat(conversationId) }
+    }
     UserProfileScreen(
         uiState = uiState,
         onToggleFollow = viewModel::toggleFollow,
@@ -50,6 +57,7 @@ fun UserProfileRoute(
         onLikePost = viewModel::likePost,
         onBookmarkPost = viewModel::bookmarkPost,
         onEditProfile = onEditProfile,
+        onMessage = viewModel::message,
         modifier = modifier,
     )
 }
@@ -65,6 +73,7 @@ fun UserProfileScreen(
     onBookmarkPost: (String) -> Unit,
     onEditProfile: () -> Unit,
     modifier: Modifier = Modifier,
+    onMessage: () -> Unit = {},
 ) {
     val user = uiState.user
     when {
@@ -86,6 +95,8 @@ fun UserProfileScreen(
                     isUpdatingFollow = uiState.isUpdatingFollow,
                     onToggleFollow = onToggleFollow,
                     onEditProfile = onEditProfile,
+                    onMessage = onMessage,
+                    isOpeningChat = uiState.isOpeningChat,
                 )
             }
             uiState.errorMessage?.let { message ->
@@ -119,6 +130,8 @@ private fun UserProfileHeader(
     isUpdatingFollow: Boolean,
     onToggleFollow: () -> Unit,
     onEditProfile: () -> Unit,
+    onMessage: () -> Unit,
+    isOpeningChat: Boolean,
 ) {
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -135,11 +148,18 @@ private fun UserProfileHeader(
             Text(text = user.bio, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         ProfileStats(user = user)
-        when {
-            user.isMe -> OutlinedButton(onClick = onEditProfile) { Text("Edit profile") }
-            user.isFollowing -> OutlinedButton(onClick = onToggleFollow, enabled = !isUpdatingFollow) { Text("Following") }
-            else -> Button(onClick = onToggleFollow, enabled = !isUpdatingFollow) {
-                Text(if (user.followsYou) "Follow back" else "Follow")
+        if (user.isMe) {
+            OutlinedButton(onClick = onEditProfile) { Text("Edit profile") }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (user.isFollowing) {
+                    OutlinedButton(onClick = onToggleFollow, enabled = !isUpdatingFollow) { Text("Following") }
+                } else {
+                    Button(onClick = onToggleFollow, enabled = !isUpdatingFollow) {
+                        Text(if (user.followsYou) "Follow back" else "Follow")
+                    }
+                }
+                OutlinedButton(onClick = onMessage, enabled = !isOpeningChat) { Text("Message") }
             }
         }
     }

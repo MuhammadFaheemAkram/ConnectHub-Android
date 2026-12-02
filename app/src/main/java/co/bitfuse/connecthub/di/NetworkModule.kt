@@ -10,6 +10,7 @@ import co.bitfuse.connecthub.core.auth.TokenStore
 import co.bitfuse.connecthub.core.network.AuthApi
 import co.bitfuse.connecthub.core.network.ConnectHubApi
 import co.bitfuse.connecthub.core.network.RedactingHttpLogger
+import co.bitfuse.connecthub.core.network.StorageUploadApi
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -97,6 +98,15 @@ object NetworkModule {
     @Singleton
     fun provideAuthApi(@PublicClient client: OkHttpClient, json: Json): AuthApi =
         retrofit(client, json).create(AuthApi::class.java)
+
+    /**
+     * Step 8B: photo uploads go straight to the object storage with the PUBLIC
+     * client (no token), and a longer write timeout for slow mobile uploads.
+     */
+    @Provides
+    @Singleton
+    fun provideStorageUploadApi(@PublicClient client: OkHttpClient, json: Json): StorageUploadApi =
+        retrofit(client.newBuilder().writeTimeout(60, TimeUnit.SECONDS).build(), json).create(StorageUploadApi::class.java)
 
     @Provides
     @Singleton

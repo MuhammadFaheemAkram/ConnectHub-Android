@@ -57,7 +57,9 @@ class Phase4ComposeTest {
                 CreatePostContent(
                     uiState = CreatePostUiState(content = "Hello ConnectHub"),
                     onContentChange = {},
-                    onImageUrlChange = {},
+                    onPhotoPicked = {},
+                    onRemovePhoto = {},
+                    onRetryPhoto = {},
                     onSubmit = { submitted = true },
                 )
             }
@@ -76,7 +78,9 @@ class Phase4ComposeTest {
                 CreatePostContent(
                     uiState = CreatePostUiState(),
                     onContentChange = {},
-                    onImageUrlChange = {},
+                    onPhotoPicked = {},
+                    onRemovePhoto = {},
+                    onRetryPhoto = {},
                     onSubmit = {},
                 )
             }

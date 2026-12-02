@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.domain.repository
 
+import co.bitfuse.connecthub.domain.model.AvatarChange
 import co.bitfuse.connecthub.domain.model.Post
 import co.bitfuse.connecthub.domain.model.User
 import kotlinx.coroutines.flow.Flow
@@ -17,7 +18,8 @@ interface ProfileRepository {
     /** Fetch my profile and my posts from the server (name kept from the fake era). */
     suspend fun ensureProfile()
 
-    suspend fun updateProfile(name: String, bio: String, avatarUrl: String)
+    /** Step 8B: the avatar is kept, removed, or replaced by an uploaded photo. */
+    suspend fun updateProfile(name: String, bio: String, avatar: AvatarChange)
 
     // ---------------------------------------------------------- other people
 

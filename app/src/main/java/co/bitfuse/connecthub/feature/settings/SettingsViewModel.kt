@@ -1,5 +1,8 @@
 package co.bitfuse.connecthub.feature.settings
 
+import co.bitfuse.connecthub.domain.model.PushKind
+import co.bitfuse.connecthub.domain.usecase.RefreshSettingsUseCase
+import co.bitfuse.connecthub.domain.usecase.UpdatePushPreferenceUseCase
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import co.bitfuse.connecthub.domain.usecase.ClearCacheUseCase
@@ -27,6 +30,8 @@ class SettingsViewModel @Inject constructor(
     private val updateNotificationSettingUseCase: UpdateNotificationSettingUseCase,
     private val updateLanguageUseCase: UpdateLanguageUseCase,
     private val clearCacheUseCase: ClearCacheUseCase,
+    private val refreshSettingsUseCase: RefreshSettingsUseCase,
+    private val updatePushPreferenceUseCase: UpdatePushPreferenceUseCase,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(SettingsUiState())
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -35,6 +40,7 @@ class SettingsViewModel @Inject constructor(
     val effects = effectChannel.receiveAsFlow()
 
     init {
+        refresh()
         viewModelScope.launch {
             observeSettingsUseCase()
                 .catch { throwable ->
@@ -53,11 +59,26 @@ class SettingsViewModel @Inject constructor(
                             dynamicColor = settings.dynamicColor,
                             notificationsEnabled = settings.notificationsEnabled,
                             language = settings.language,
+                            push = settings.push,
                             errorMessage = null,
                         )
                     }
                 }
         }
+    }
+
+    /** Step 8B: the account's settings may have been changed on another phone. */
+    fun refresh() {
+        viewModelScope.launch {
+            runCatching { refreshSettingsUseCase() }
+                .onFailure { throwable ->
+                    _uiState.update { it.copy(errorMessage = throwable.message ?: "Unable to refresh settings") }
+                }
+        }
+    }
+
+    fun updatePushPreference(kind: PushKind, enabled: Boolean) {
+        launchSettingUpdate { updatePushPreferenceUseCase(kind, enabled) }
     }
 
     fun updateTheme(enabled: Boolean) {

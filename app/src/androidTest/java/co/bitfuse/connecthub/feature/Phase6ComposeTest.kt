@@ -49,8 +49,10 @@ class Phase6ComposeTest {
                         messages = listOf(
                             MessageUiModel(
                                 id = "message-1",
+                                clientMessageId = "client-1",
                                 text = "Can you review this?",
                                 isMine = false,
+                                time = "10:00",
                             ),
                         ),
                     ),

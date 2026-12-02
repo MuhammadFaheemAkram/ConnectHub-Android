@@ -12,19 +12,18 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/** Room v6 chat (step 8B): the outbox, exactly-once by clientMessageId, seq order, previews. */
 @RunWith(AndroidJUnit4::class)
 class ChatDaoTest {
     private lateinit var database: ConnectHubDatabase
     private lateinit var chatDao: ChatDao
 
     @Before
-    fun setUp() {
+    fun setUp() = runTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        database = Room.inMemoryDatabaseBuilder(
-            context,
-            ConnectHubDatabase::class.java,
-        ).allowMainThreadQueries().build()
+        database = Room.inMemoryDatabaseBuilder(context, ConnectHubDatabase::class.java).allowMainThreadQueries().build()
         chatDao = database.chatDao()
+        chatDao.upsertConversation(conversation())
     }
 
     @After
@@ -33,57 +32,52 @@ class ChatDaoTest {
     }
 
     @Test
-    fun insertReadConversationAndMessages() = runTest {
-        chatDao.upsertConversations(listOf(testConversation()))
-        chatDao.upsertMessages(
-            listOf(
-                testMessage(id = "message-1"),
-                testMessage(id = "message-2", text = "Reply"),
-            ),
-        )
+    fun theServersCopyReplacesTheLocalOneOnce() = runTest {
+        chatDao.upsertMessage(message(id = MessageEntity.localId("c-1"), seq = null, status = MessageEntity.SENDING))
+        chatDao.storeServerMessages(listOf(message(id = "m1", seq = 1)))
+        chatDao.storeServerMessages(listOf(message(id = "m1", seq = 1))) // the echo of the same message
 
-        assertEquals(listOf("conversation-1"), chatDao.observeConversations().first().map { it.id })
-        assertEquals(listOf("message-1", "message-2"), chatDao.observeMessages("conversation-1").first().map { it.id })
+        val messages = chatDao.observeMessages("chat-1").first()
+        assertEquals(listOf("m1"), messages.map { it.id })
+        assertEquals(MessageEntity.SENT, messages.single().status)
     }
 
     @Test
-    fun updateConversationPreview() = runTest {
-        chatDao.upsertConversations(listOf(testConversation()))
+    fun numberedFirstInSeqOrderThenTheOnesOnTheirWay() = runTest {
+        chatDao.upsertMessage(message(id = MessageEntity.localId("c-9"), clientId = "c-9", seq = null, status = MessageEntity.SENDING))
+        chatDao.storeServerMessages(listOf(message(id = "m2", clientId = "c-2", seq = 2), message(id = "m1", clientId = "c-1", seq = 1)))
 
-        chatDao.updateConversationPreview(
-            conversationId = "conversation-1",
-            lastMessage = "Updated",
-            updatedAt = 2_000L,
-            unreadCount = 0,
-        )
-
-        val conversation = chatDao.getConversation("conversation-1")
-        assertEquals("Updated", conversation?.lastMessage)
-        assertEquals(0, conversation?.unreadCount)
+        assertEquals(listOf(1L, 2L, null), chatDao.observeMessages("chat-1").first().map { it.seq })
+        assertEquals(listOf("c-9"), chatDao.outbox().map { it.clientMessageId })
     }
 
-    private fun testConversation(): ConversationEntity = ConversationEntity(
-        id = "conversation-1",
-        participantId = "user-maya",
-        participantName = "Maya Chen",
-        participantAvatarUrl = "",
-        participantBio = "Android Engineer",
-        participantFollowersCount = 10,
-        participantFollowingCount = 4,
-        lastMessage = "Hello",
-        unreadCount = 1,
-        updatedAt = 1_000L,
+    @Test
+    fun previewMovesOnlyForward() = runTest {
+        chatDao.updatePreview("chat-1", text = "new", isMine = false, seq = 5, at = 5_000, unreadDelta = 1)
+        chatDao.updatePreview("chat-1", text = "old", isMine = false, seq = 3, at = 3_000, unreadDelta = 1) // a late one
+        val chat = chatDao.getConversation("chat-1")!!
+        assertEquals("new", chat.lastMessageText)
+        assertEquals(1, chat.unreadCount)
+
+        chatDao.markReadUpTo("chat-1", 5)
+        assertEquals(0, chatDao.observeUnreadChats().first())
+    }
+
+    @Test
+    fun upsertingAChatKeepsItsMessages() = runTest {
+        chatDao.storeServerMessages(listOf(message(id = "m1", seq = 1)))
+        chatDao.upsertConversation(conversation().copy(unreadCount = 3)) // @Upsert: no CASCADE
+        assertEquals(1, chatDao.observeMessages("chat-1").first().size)
+    }
+
+    private fun conversation() = ConversationEntity(
+        id = "chat-1", participantId = "user-maya", participantName = "Maya Chen", participantHandle = "maya_chen",
+        participantAvatarUrl = null, lastMessageText = "", lastMessageIsMine = false, lastSeq = 0, unreadCount = 0,
+        lastActivityAt = 0, muted = false, theirDeliveredSeq = 0, theirReadSeq = 0,
     )
 
-    private fun testMessage(
-        id: String,
-        text: String = "Hello",
-    ): MessageEntity = MessageEntity(
-        id = id,
-        conversationId = "conversation-1",
-        senderId = "user-maya",
-        text = text,
-        createdAt = 1_000L,
-        isMine = false,
+    private fun message(id: String, seq: Long?, clientId: String = "c-1", status: String = MessageEntity.SENT) = MessageEntity(
+        id = id, conversationId = "chat-1", seq = seq, senderId = "user-maya", clientMessageId = clientId,
+        text = "Hello", createdAt = 1_000L + (seq ?: 99), isMine = false, status = status,
     )
 }

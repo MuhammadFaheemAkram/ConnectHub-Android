@@ -1,5 +1,15 @@
 package co.bitfuse.connecthub.core.navigation
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Badge
+import androidx.compose.runtime.LaunchedEffect
+import co.bitfuse.connecthub.core.app.DeepLink
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import co.bitfuse.connecthub.feature.shell.AppShellViewModel
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -37,6 +47,18 @@ fun ConnectHubMainScaffold(
     modifier: Modifier = Modifier,
 ) {
     val navController = rememberNavController()
+    val shell: AppShellViewModel = hiltViewModel()
+    val unreadNotifications by shell.unreadNotifications.collectAsStateWithLifecycle()
+    val unreadChats by shell.unreadChats.collectAsStateWithLifecycle()
+
+    // Step 8B: Android 13+ needs the user's OK to show notifications. Asked
+    // once, when the logged-in app first opens (not at install, out of context).
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+    }
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -59,6 +81,19 @@ fun ConnectHubMainScaffold(
         }
     }
 
+    // Step 8B: a tapped notification opens its chat, or the Activity tab.
+    val deepLink by shell.deepLinks.link.collectAsStateWithLifecycle()
+    LaunchedEffect(deepLink) {
+        when (val link = deepLink) {
+            is DeepLink.Chat -> navController.navigate(MainRoute.ChatDetail.createRoute(link.conversationId)) {
+                launchSingleTop = true
+            }
+            DeepLink.Notifications -> navigateTo(MainRoute.Notifications.route)
+            null -> return@LaunchedEffect
+        }
+        shell.deepLinks.consumed()
+    }
+
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -77,6 +112,12 @@ fun ConnectHubMainScaffold(
                         val isLogout = destination.route == null
                         NavigationDrawerItem(
                             label = { Text(destination.label) },
+                            // Step 8B: chats with something unread.
+                            badge = if (destination.route == MainRoute.ChatList.route && unreadChats > 0) {
+                                { Badge { Text(unreadChats.toString()) } }
+                            } else {
+                                null
+                            },
                             selected = destination.route == currentRoute,
                             icon = {
                                 Icon(
@@ -122,7 +163,9 @@ fun ConnectHubMainScaffold(
             bottomBar = {
                 if (currentRoute in bottomRoutes) {
                     ConnectHubBottomBar(
-                        items = ConnectHubBottomDestinations,
+                        items = ConnectHubBottomDestinations.map { item ->
+                            if (item.route == MainRoute.Notifications.route) item.copy(badgeCount = unreadNotifications) else item
+                        },
                         currentRoute = currentRoute,
                         onItemClick = { navigateTo(it.route) },
                     )

@@ -7,12 +7,15 @@ import co.bitfuse.connecthub.core.navigation.MainRoute
 import co.bitfuse.connecthub.domain.usecase.BookmarkPostUseCase
 import co.bitfuse.connecthub.domain.usecase.LikePostUseCase
 import co.bitfuse.connecthub.domain.usecase.ObserveUserPostsUseCase
+import co.bitfuse.connecthub.domain.usecase.OpenConversationUseCase
 import co.bitfuse.connecthub.domain.usecase.ObserveUserUseCase
 import co.bitfuse.connecthub.domain.usecase.RefreshUserUseCase
 import co.bitfuse.connecthub.domain.usecase.ToggleFollowUseCase
 import co.bitfuse.connecthub.feature.feed.toUiModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
@@ -38,6 +41,7 @@ class UserProfileViewModel @Inject constructor(
     private val toggleFollowUseCase: ToggleFollowUseCase,
     private val likePostUseCase: LikePostUseCase,
     private val bookmarkPostUseCase: BookmarkPostUseCase,
+    private val openConversationUseCase: OpenConversationUseCase,
 ) : ViewModel() {
 
     private val userId: String = savedStateHandle.get<String>(MainRoute.UserProfile.userIdArg).orEmpty()
@@ -61,6 +65,22 @@ class UserProfileViewModel @Inject constructor(
                         it.copy(isLoading = false, errorMessage = throwable.message ?: "Unable to load this profile")
                     }
                 }
+        }
+    }
+
+    private val openChatChannel = Channel<String>(Channel.BUFFERED)
+
+    /** Step 8B: the chat to open (Message button). */
+    val openChat = openChatChannel.receiveAsFlow()
+
+    fun message() {
+        if (_uiState.value.isOpeningChat) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isOpeningChat = true, errorMessage = null) }
+            runCatching { openConversationUseCase(userId) }
+                .onSuccess { conversationId -> openChatChannel.send(conversationId) }
+                .onFailure { throwable -> _uiState.update { it.copy(errorMessage = throwable.message ?: "Unable to open the chat") } }
+            _uiState.update { it.copy(isOpeningChat = false) }
         }
     }
 

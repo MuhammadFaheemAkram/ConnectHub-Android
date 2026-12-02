@@ -24,3 +24,7 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Step 8B: the Firebase config (project connecthub-ecaf1). Copied in locally; without it
+# the app builds and runs with push switched off (see app/build.gradle.kts).
+app/google-services.json

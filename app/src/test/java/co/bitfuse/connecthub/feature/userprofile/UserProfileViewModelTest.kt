@@ -1,5 +1,7 @@
 package co.bitfuse.connecthub.feature.userprofile
 
+import kotlinx.coroutines.flow.first
+import co.bitfuse.connecthub.domain.usecase.OpenConversationUseCase
 import androidx.lifecycle.SavedStateHandle
 import co.bitfuse.connecthub.core.testing.MainDispatcherRule
 import co.bitfuse.connecthub.domain.usecase.BookmarkPostUseCase
@@ -25,6 +27,8 @@ class UserProfileViewModelTest {
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
+    private val chat = co.bitfuse.connecthub.chat.FakeChatRepository()
+
     private val maya = FeedTestData.user(id = "maya").copy(followersCount = 10, followsYou = true)
 
     private fun viewModel(profiles: FakeProfileRepository, feed: FakeFeedRepository = FakeFeedRepository()) =
@@ -36,6 +40,7 @@ class UserProfileViewModelTest {
             toggleFollowUseCase = ToggleFollowUseCase(profiles),
             likePostUseCase = LikePostUseCase(feed),
             bookmarkPostUseCase = BookmarkPostUseCase(feed),
+            openConversationUseCase = OpenConversationUseCase(chat),
         )
 
     @Test
@@ -64,5 +69,18 @@ class UserProfileViewModelTest {
         assertTrue(viewModel.uiState.value.user!!.isFollowing)
         assertEquals(11, viewModel.uiState.value.user!!.followersCount)
         assertFalse(viewModel.uiState.value.isUpdatingFollow)
+    }
+
+    @Test
+    fun `Message opens the chat with this person`() = runTest {
+        val profiles = FakeProfileRepository().apply { others.value = mapOf("maya" to maya) }
+        val viewModel = viewModel(profiles)
+        advanceUntilIdle()
+
+        viewModel.message()
+        advanceUntilIdle()
+
+        assertEquals("maya", chat.openedWith)
+        assertEquals("conversation-with-maya", viewModel.openChat.first())
     }
 }

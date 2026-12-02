@@ -46,6 +46,7 @@ fun NavGraphBuilder.mainGraph(
     composable(MainRoute.Notifications.route) {
         NotificationsRoute(
             onOpenPost = { postId -> navController.navigate(MainRoute.PostDetail.createRoute(postId)) },
+            onOpenUser = { userId -> navController.navigate(MainRoute.UserProfile.createRoute(userId)) },
         )
     }
     composable(MainRoute.Profile.route) {
@@ -66,6 +67,7 @@ fun NavGraphBuilder.mainGraph(
     ) { backStackEntry ->
         ChatDetailRoute(
             conversationId = backStackEntry.arguments?.getString(MainRoute.ChatDetail.conversationIdArg).orEmpty(),
+            onOpenUser = { userId -> navController.navigate(MainRoute.UserProfile.createRoute(userId)) },
         )
     }
     composable(MainRoute.Settings.route) {
@@ -105,6 +107,7 @@ fun NavGraphBuilder.mainGraph(
         arguments = listOf(navArgument(MainRoute.UserProfile.userIdArg) { type = NavType.StringType }),
     ) {
         UserProfileRoute(
+            onOpenChat = { conversationId -> navController.navigate(MainRoute.ChatDetail.createRoute(conversationId)) },
             onOpenPost = { postId -> navController.navigate(MainRoute.PostDetail.createRoute(postId)) },
             onOpenComments = { postId -> navController.navigate(MainRoute.Comments.createRoute(postId)) },
             onEditProfile = { navController.navigate(MainRoute.EditProfile.route) },

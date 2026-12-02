@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Step 8B: where the CAMERA app may write the photo it takes for us (a file in
+    our cache, handed over as a content:// URI by the FileProvider). Only this
+    folder is shared, and only for that one photo.
+-->
+<paths>
+    <cache-path name="camera" path="camera/" />
+</paths>

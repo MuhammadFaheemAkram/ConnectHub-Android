@@ -1,5 +1,6 @@
 package co.bitfuse.connecthub.profile
 
+import co.bitfuse.connecthub.domain.model.AvatarChange
 import co.bitfuse.connecthub.domain.model.Post
 import co.bitfuse.connecthub.domain.model.User
 import co.bitfuse.connecthub.domain.repository.ProfileRepository
@@ -17,7 +18,7 @@ class FakeProfileRepository(
     var ensuredProfile = false
     var updatedName: String? = null
     var updatedBio: String? = null
-    var updatedAvatarUrl: String? = null
+    var updatedAvatar: AvatarChange? = null
 
     val others = MutableStateFlow<Map<String, User>>(emptyMap())
     var refreshedUserId: String? = null
@@ -31,14 +32,18 @@ class FakeProfileRepository(
         ensuredProfile = true
     }
 
-    override suspend fun updateProfile(name: String, bio: String, avatarUrl: String) {
+    override suspend fun updateProfile(name: String, bio: String, avatar: AvatarChange) {
         updatedName = name
         updatedBio = bio
-        updatedAvatarUrl = avatarUrl
+        updatedAvatar = avatar
         profile.value = profile.value.copy(
             name = name,
             bio = bio,
-            avatarUrl = avatarUrl,
+            avatarUrl = when (avatar) {
+                AvatarChange.Keep -> profile.value.avatarUrl
+                AvatarChange.Remove -> ""
+                is AvatarChange.NewPhoto -> "http://storage/${avatar.mediaId}/avatar.jpg"
+            },
         )
     }
 

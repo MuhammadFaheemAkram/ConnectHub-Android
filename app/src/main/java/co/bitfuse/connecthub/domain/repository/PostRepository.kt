@@ -6,5 +6,6 @@ import kotlinx.coroutines.flow.Flow
 interface PostRepository {
     fun observePost(postId: String): Flow<Post?>
     suspend fun refreshPost(postId: String)
-    suspend fun createPost(content: String, imageUrl: String?): Post
+    /** Step 8B: an uploaded photo by mediaId (UploadImageUseCase), never a URL typed by the user. */
+    suspend fun createPost(content: String, mediaId: String?): Post
 }

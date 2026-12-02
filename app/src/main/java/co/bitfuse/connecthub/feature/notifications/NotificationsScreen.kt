@@ -9,7 +9,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.Article
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import co.bitfuse.connecthub.core.designsystem.component.ConnectHubAvatar
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.ModeComment
@@ -27,7 +33,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import co.bitfuse.connecthub.core.designsystem.component.ConnectHubEmptyState
@@ -39,6 +44,7 @@ import co.bitfuse.connecthub.domain.model.NotificationType
 @Composable
 fun NotificationsRoute(
     onOpenPost: (String) -> Unit,
+    onOpenUser: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: NotificationsViewModel = hiltViewModel(),
 ) {
@@ -51,6 +57,7 @@ fun NotificationsRoute(
         onMarkAllRead = viewModel::markAllRead,
         onRetry = viewModel::refresh,
         onOpenPost = onOpenPost,
+        onOpenUser = onOpenUser,
         modifier = modifier,
     )
 }
@@ -64,6 +71,7 @@ fun NotificationsScreen(
     onRetry: () -> Unit,
     onOpenPost: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenUser: (String) -> Unit = {},
 ) {
     when {
         uiState.isLoading -> ConnectHubLoadingState(
@@ -138,6 +146,7 @@ fun NotificationsScreen(
                         notification = notification,
                         onMarkRead = onMarkRead,
                         onOpenPost = onOpenPost,
+                        onOpenUser = onOpenUser,
                     )
                 }
             }
@@ -150,14 +159,15 @@ private fun NotificationRow(
     notification: AppNotification,
     onMarkRead: (String) -> Unit,
     onOpenPost: (String) -> Unit,
+    onOpenUser: (String) -> Unit,
 ) {
-    val clickModifier = if (notification.postId != null) {
-        Modifier.clickable {
-            onMarkRead(notification.id)
-            onOpenPost(notification.postId)
+    // Step 8B: a follow opens the person; anything about a post opens the post.
+    val clickModifier = Modifier.clickable {
+        if (!notification.isRead) onMarkRead(notification.id)
+        when {
+            notification.type == NotificationType.Follow && notification.actorId != null -> onOpenUser(notification.actorId)
+            notification.postId != null -> onOpenPost(notification.postId)
         }
-    } else {
-        Modifier.clickable { onMarkRead(notification.id) }
     }
 
     ListItem(
@@ -167,17 +177,26 @@ private fun NotificationRow(
                 fontWeight = if (notification.isRead) FontWeight.Normal else FontWeight.SemiBold,
             )
         },
-        supportingContent = { Text(notification.body) },
+        supportingContent = if (notification.body.isNotBlank()) {
+            { Text(notification.body, maxLines = 2) }
+        } else {
+            null
+        },
         leadingContent = {
-            Icon(
-                imageVector = notification.type.icon,
-                contentDescription = null,
-                tint = if (notification.isRead) {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                } else {
-                    MaterialTheme.colorScheme.primary
-                },
-            )
+            // The newest person's avatar, with the kind of activity as a small badge.
+            Box {
+                ConnectHubAvatar(name = notification.title, imageUrl = notification.actorAvatarUrl, size = 44.dp)
+                Icon(
+                    imageVector = notification.type.icon,
+                    contentDescription = null,
+                    tint = if (notification.isRead) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    },
+                    modifier = Modifier.align(Alignment.BottomEnd).size(18.dp),
+                )
+            }
         },
         trailingContent = {
             if (!notification.isRead) {
@@ -209,4 +228,5 @@ private val NotificationType.icon: ImageVector
         NotificationType.Comment -> Icons.Outlined.ModeComment
         NotificationType.Follow -> Icons.Outlined.PersonAdd
         NotificationType.Mention -> Icons.Outlined.AlternateEmail
+        NotificationType.NewPost -> Icons.Outlined.Article
     }

@@ -6,6 +6,14 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// Step 8B: Firebase reads app/google-services.json (NOT committed: copy it from
+// the Firebase console, project connecthub-ecaf1). Without the file the plugin
+// is skipped, the app still builds and runs, and push stays off (PushRegistrar
+// checks that Firebase is configured). So CI and other machines build too.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
+}
+
 android {
     namespace = "co.bitfuse.connecthub"
     compileSdk {
@@ -85,6 +93,17 @@ dependencies {
     implementation(libs.retrofit.converter.kotlinx.serialization)
     implementation(libs.okhttp.logging.interceptor)
     implementation(libs.kotlinx.serialization.json)
+    implementation(libs.androidx.exifinterface)
+    // Step 8B: push, and knowing when the app is in the foreground (socket on/off).
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.messaging)
+    implementation(libs.kotlinx.coroutines.play.services)
+    implementation(libs.androidx.lifecycle.process)
+    implementation(libs.socket.io.client) {
+        // It brings OkHttp 3 and org.json; the app's OkHttp 4 replaces OkHttp 3
+        // (same package, compatible), and Android itself has org.json.
+        exclude(group = "org.json", module = "json")
+    }
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     ksp(libs.hilt.compiler)
     ksp(libs.androidx.room.compiler)
